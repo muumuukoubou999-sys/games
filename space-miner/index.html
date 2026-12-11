@@ -3,43 +3,80 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Space Miner Tycoon</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:radial-gradient(circle at 50% 20%,#312e81,#020617 70%);color:#e0e7ff;min-height:100vh;text-align:center;padding:14px;overflow-x:hidden}
-h1{margin:4px 0 0;font-size:clamp(30px,8vw,52px);color:#facc15;text-shadow:0 3px 0 #7c2d12}.sub{font-weight:700;opacity:.92;margin:2px 0 10px}
-.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.pill{background:#ffffff1c;border:1px solid #ffffff33;padding:9px 14px;border-radius:999px;font-weight:900}
-#rock{font-size:clamp(110px,34vw,170px);background:none;border:0;cursor:pointer;line-height:1.15;transition:transform .08s;filter:drop-shadow(0 0 24px #38bdf8)}#rock:active{transform:scale(.92) rotate(-3deg)}
-#float{height:30px;font-size:24px;font-weight:900;color:#7dd3fc}
-.goalbar{height:16px;background:#1e293b;border-radius:99px;overflow:hidden;max-width:540px;margin:8px auto}#goalfill{height:100%;background:linear-gradient(90deg,#38bdf8,#facc15);width:0%;transition:width .3s}
+:root{--bg1:#312e81;--bg2:#020617;--ink:#e0e7ff;--gold:#facc15;--gold-dark:#713f12;--cyan:#7dd3fc;--card:#ffffff14;--line:#ffffff33;--bad:#f87171}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(circle at 50% 20%,var(--bg1),var(--bg2) 70%);color:var(--ink);min-height:100vh;text-align:center;padding:14px;overflow-x:hidden}
+h1{margin:4px 0 0;font-size:clamp(30px,8vw,52px);color:var(--gold);text-shadow:0 3px 0 #7c2d12}
+.sub{font-weight:700;opacity:.92;margin:2px 0 8px}
+.wrap{max-width:560px;margin:0 auto}
+.goal{margin:8px auto;padding:10px 14px;border-radius:999px;background:#facc1522;border:1px solid #facc1555;font-weight:900;font-size:clamp(15px,4.4vw,18px)}
+.howto{font-size:14px;opacity:.85;line-height:1.45;margin:6px auto 0}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.pill{background:var(--card);border:1px solid var(--line);padding:9px 14px;border-radius:999px;font-weight:900;min-height:44px;display:inline-flex;align-items:center}
+.goalbar{height:16px;background:#1e293b;border-radius:99px;overflow:hidden;max-width:540px;margin:10px auto;box-shadow:inset 0 1px 3px #000a}
+#goalfill{height:100%;background:linear-gradient(90deg,#38bdf8,var(--gold));width:0%;transition:width .3s}
+.stage{position:relative;max-width:540px;margin:6px auto;padding:6px 0 2px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 32px #0007}
+.stage.flare{border-color:var(--bad);box-shadow:0 0 0 3px #f8717155,0 12px 32px #0007;animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+#rock{font-size:clamp(110px,34vw,170px);background:none;border:0;cursor:pointer;line-height:1.15;transition:transform .08s;filter:drop-shadow(0 0 24px #38bdf8);min-width:44px;min-height:44px;font-family:inherit}
+#rock:active{transform:scale(.92) rotate(-3deg)}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.pop{position:absolute;font-weight:900;font-size:24px;color:var(--cyan);text-shadow:0 2px 0 #000;animation:rise 1s ease-out forwards;white-space:nowrap}
+.pop.crit{color:var(--gold);font-size:30px}.pop.bad{color:#fca5a5}.pop.buy{color:#c4b5fd;font-size:19px}
+@keyframes rise{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1}100%{opacity:0;transform:translateY(-56px) scale(1.1)}}
+#float{height:30px;font-size:clamp(19px,5vw,24px);font-weight:900;color:var(--cyan)}
+#lvl{font-weight:900;color:#c4b5fd;font-size:15px;min-height:20px}
 .shop{display:grid;gap:10px;max-width:540px;margin:14px auto}
-.shop button{border:0;border-radius:16px;padding:15px;font-size:17px;font-weight:900;text-align:left;background:#e0e7ff;color:#1e1b4b;cursor:pointer;box-shadow:0 4px 0 #6366f1}.shop button:disabled{opacity:.45}.shop small{display:block;font-weight:700;opacity:.75}
-.btn{background:#facc15;color:#713f12;border:0;padding:13px 26px;border-radius:999px;font-size:18px;font-weight:900;cursor:pointer}
-#msg{font-size:20px;font-weight:900;min-height:28px;color:#fde68a}
+.shop button{border:0;border-radius:16px;padding:14px 15px;min-height:56px;font-size:17px;font-weight:900;text-align:left;background:#e0e7ff;color:#1e1b4b;cursor:pointer;box-shadow:0 4px 0 #6366f1;transition:transform .08s,box-shadow .08s,filter .15s,opacity .15s;font-family:inherit}
+.shop button:hover:not(:disabled){filter:brightness(1.05)}
+.shop button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #6366f1}
+.shop button:disabled{opacity:.45;cursor:default}
+.shop small{display:block;font-weight:700;opacity:.75;font-size:14px}
+.btn{background:var(--gold);color:var(--gold-dark);border:0;padding:13px 26px;min-height:48px;border-radius:999px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #a16207;transition:transform .08s,filter .15s;font-family:inherit}
+.btn:hover{filter:brightness(1.06)}.btn:active{transform:translateY(3px)}
+#msg{font-size:clamp(18px,5vw,21px);font-weight:900;min-height:28px;color:#fde68a;margin:4px auto}
 </style></head><body>
+<div class="wrap">
 <h1>🚀 Space Miner Tycoon</h1><p class="sub">Minero espacial — Tap the asteroid, buy upgrades, reach 5,000 gems!</p>
-<div class="bar"><span class="pill">💎 <span id="gems">0</span> gems</span><span class="pill">⛏️ <span id="perTap">1</span>/tap</span><span class="pill">🤖 <span id="perSec">0</span>/sec</span><span class="pill">⏰ <span id="time">0</span>s</span></div>
+<div class="goal">🎯 Goal: Mine 5,000 💎 as fast as you can! ¡Llega a 5.000 gemas!</div>
+<p class="howto">How to play: tap the asteroid to mine, spend gems on upgrades. Prices rise ×1.55 per buy, and solar flares knock your robots offline — they hit more often as you go!</p>
+<div class="bar"><span class="pill">💎 <span id="gems">0</span> gems</span><span class="pill">⛏️ <span id="perTap">1</span>/tap</span><span class="pill">🤖 <span id="perSec">0</span>/sec</span><span class="pill">⏰ <span id="time">0</span>s</span><span class="pill">🏆 Best <span id="bestTime">—</span></span></div>
 <div class="goalbar"><div id="goalfill"></div></div><div>Goal / Meta: <b id="goalText">0 / 5,000 💎</b></div>
-<button id="rock" aria-label="Mine asteroid">☄️</button><div id="float">Tap to mine! ¡Toca para minar!</div>
+<div class="stage" id="stage"><div id="fx"></div><button id="rock" aria-label="Mine asteroid">☄️</button><div id="lvl"></div><div id="float">Tap to mine! ¡Toca para minar!</div></div>
 <div class="shop" id="shop"></div><div id="msg"></div>
 <button class="btn" id="restart">↻ Restart / Reiniciar</button>
+</div>
 <script>
-var GOAL=5000,gems,total,perTap,perSec,seconds,won,timer;
+var GOAL=5000,gems,total,perTap,perSec,seconds,won,timer,flareUntil,nextFlare,bestTime=+localStorage.getItem('minerBestTime')||0;
 var upgrades=[
 {id:'drill',icon:'⛏️',name:'Better Drill',desc:'+1 gem per tap',base:25,count:0,apply:function(){perTap+=1}},
 {id:'bot',icon:'🤖',name:'Mining Robot',desc:'+2 gems per second',base:60,count:0,apply:function(){perSec+=2}},
 {id:'laser',icon:'🔫',name:'Laser Cutter',desc:'+5 gems per tap',base:250,count:0,apply:function(){perTap+=5}},
 {id:'ship',icon:'🛸',name:'Cargo Ship',desc:'+15 gems per second',base:600,count:0,apply:function(){perSec+=15}},
 {id:'planet',icon:'🪐',name:'Buy a Planet',desc:'+60 gems per second',base:2000,count:0,apply:function(){perSec+=60}}];
+var rocks=[['☄️','Asteroid'],['🪨','Iron Rock'],['🌋','Volcanic Core'],['🔮','Crystal Vein'],['💎','Gem Motherlode']];
+function level(){return total>=3000?4:total>=1500?3:total>=500?2:total>=150?1:0}
+function inFlare(){return seconds<flareUntil}
 function cost(u){return Math.round(u.base*Math.pow(1.55,u.count))}
-function render(){document.getElementById('gems').textContent=Math.floor(gems);document.getElementById('perTap').textContent=perTap;document.getElementById('perSec').textContent=perSec;document.getElementById('time').textContent=seconds;
+function pop(txt,cls){var f=document.getElementById('fx');var s=document.createElement('span');s.className='pop '+(cls||'');s.textContent=txt;s.style.left=(30+Math.random()*45)+'%';s.style.top=(20+Math.random()*25)+'%';f.appendChild(s);setTimeout(function(){s.remove()},1000)}
+var shopBtns={};
+function buildShop(){var shop=document.getElementById('shop');shop.innerHTML='';upgrades.forEach(function(u){var b=document.createElement('button');b.innerHTML='<span class="lbl"></span><small>'+u.desc+'</small>';b.onclick=function(){if(gems<cost(u))return;var c=cost(u);gems-=c;u.count++;u.apply();document.getElementById('msg').textContent=u.icon+' '+u.name+' upgraded!';pop('-'+c+' 💎','buy');render()};shop.appendChild(b);shopBtns[u.id]=b})}
+function render(){document.getElementById('gems').textContent=Math.floor(gems);document.getElementById('perTap').textContent=perTap;document.getElementById('perSec').textContent=inFlare()?0:perSec;document.getElementById('time').textContent=Math.floor(seconds);
+document.getElementById('bestTime').textContent=bestTime?bestTime+'s':'—';
 document.getElementById('goalfill').style.width=Math.min(100,total/GOAL*100)+'%';document.getElementById('goalText').textContent=Math.floor(total)+' / '+GOAL+' 💎';
-var shop=document.getElementById('shop');shop.innerHTML='';
-upgrades.forEach(function(u){var b=document.createElement('button');b.disabled=gems<cost(u);
-b.innerHTML=u.icon+' '+u.name+' ×'+u.count+' — 💎'+cost(u)+'<small>'+u.desc+'</small>';
-b.onclick=function(){if(gems<cost(u))return;gems-=cost(u);u.count++;u.apply();document.getElementById('msg').textContent=u.icon+' '+u.name+' upgraded!';render()};shop.appendChild(b)});
-if(!won&&total>=GOAL){won=true;document.getElementById('msg').textContent='🏆 TYCOON! 5,000 gems in '+seconds+'s! ¡Felicidades! Keep mining or Restart.'}}
+var lv=level();document.getElementById('rock').textContent=rocks[lv][0];document.getElementById('lvl').textContent='Lv.'+(lv+1)+' '+rocks[lv][1]+(inFlare()?' — ☀️ FLARE! Robots offline!':'');
+upgrades.forEach(function(u){var b=shopBtns[u.id];if(!b)return;b.querySelector('.lbl').textContent=u.icon+' '+u.name+' ×'+u.count+' — 💎'+cost(u);b.disabled=gems<cost(u)});
+if(!won&&total>=GOAL){won=true;var t=Math.floor(seconds);if(!bestTime||t<bestTime){bestTime=t;localStorage.setItem('minerBestTime',bestTime)}
+document.getElementById('msg').textContent='🏆 TYCOON! 5,000 gems in '+t+'s! ¡Felicidades! Best: '+bestTime+'s. Keep mining or Restart.';
+for(var i=0;i<6;i++)setTimeout(function(){pop('+🏆','crit')},i*120);render()}}
 function gain(n){gems+=n;total+=n;render()}
-document.getElementById('rock').onclick=function(){gain(perTap);document.getElementById('float').textContent='+'+perTap+' 💎'};
-function start(){gems=0;total=0;perTap=1;perSec=0;seconds=0;won=false;upgrades.forEach(function(u){u.count=0});
+document.getElementById('rock').onclick=function(){var crit=Math.random()<0.12;var n=perTap*(crit?3:1);gain(n);document.getElementById('float').textContent=crit?'💥 CRIT! +'+n+' 💎':'+'+n+' 💎';pop('+'+n+' 💎',crit?'crit':'')};
+function start(){gems=0;total=0;perTap=1;perSec=0;seconds=0;won=false;flareUntil=0;nextFlare=30;upgrades.forEach(function(u){u.count=0});
 document.getElementById('msg').textContent='';document.getElementById('float').textContent='Tap to mine! ¡Toca para minar!';
-clearInterval(timer);timer=setInterval(function(){seconds++;if(perSec>0){gems+=perSec;total+=perSec}render()},1000);render()}
+clearInterval(timer);timer=setInterval(function(){seconds+=0.25;
+if(seconds>=nextFlare){flareUntil=seconds+4+level();nextFlare=seconds+Math.max(20,34-level()*3);var st=document.getElementById('stage');st.classList.remove('flare');void st.offsetWidth;st.classList.add('flare');pop('☀️ SOLAR FLARE!','bad');document.getElementById('msg').textContent='☀️ Solar flare! Robots offline for a few seconds...'}
+if(seconds>=flareUntil)document.getElementById('stage').classList.remove('flare');
+if(perSec>0&&!inFlare()){gems+=perSec*0.25;total+=perSec*0.25}render()},250);render()}
+buildShop();
 document.getElementById('restart').onclick=start;start();
 </script></body></html>

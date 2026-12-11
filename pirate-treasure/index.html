@@ -4,85 +4,160 @@
 <title>Pirate Treasure Hunt — Dig for Gold, Dodge the Traps!</title>
 <meta name="description" content="Dig on the treasure island grid, find gold and the captain's chest, but watch out for traps. Free mini game, no download.">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#063a5e,#0a7ea4 55%,#f2c14e 130%);color:#fff;min-height:100vh;text-align:center;padding:14px}
-h1{margin:6px 0 2px;font-size:clamp(27px,7vw,42px);text-shadow:0 3px 0 rgba(0,0,0,.35)}
-.sub{margin:0;font-weight:700}.es{opacity:.8;font-size:14px;margin:3px 0 12px}
-.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:520px;margin:0 auto 10px}
-.stat{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:8px 14px;min-width:100px}
-.stat b{display:block;font-size:22px}.stat span{font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.9}
+:root{
+ --sea1:#063a5e;--sea2:#0a7ea4;--sand:#f2c14e;
+ --card:rgba(4,42,66,.55);--card-border:rgba(255,255,255,.28);
+ --chip:rgba(0,0,0,.30);--gold:#ffe45e;--ink:#5b3400;
+ --cell1:#ffe9a8;--cell2:#e0aa4e;--cell-edge:#b57f2c;
+ --bad:#ff7a6b;--shadow:0 18px 44px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,var(--sea1),var(--sea2) 55%,var(--sand) 135%);color:#fff;min-height:100vh;text-align:center;padding:14px}
+.card{max-width:560px;margin:0 auto;background:var(--card);border:1px solid var(--card-border);border-radius:26px;box-shadow:var(--shadow);padding:18px 16px 20px}
+h1{margin:4px 0 2px;font-size:clamp(26px,7vw,40px);text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.sub{margin:0;font-weight:700}.es{opacity:.85;font-size:14px;margin:3px 0 10px}
+.goal{display:inline-block;background:linear-gradient(90deg,#ffb300,var(--gold));color:var(--ink);font-weight:900;border-radius:99px;padding:8px 16px;font-size:15px;box-shadow:0 4px 0 rgba(0,0,0,.3);margin-bottom:8px}
+.howto{opacity:.92;font-size:13.5px;margin:0 0 12px;line-height:1.5}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 auto 12px}
+.stat{background:var(--chip);border:1px solid var(--card-border);border-radius:99px;padding:7px 13px;min-width:92px}
+.stat b{display:block;font-size:21px;line-height:1.1}.stat span{font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.9}
+.stat.low b{color:var(--bad)}
 #grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;max-width:min(94vw,480px);margin:0 auto;padding:12px;background:linear-gradient(160deg,#f7dc8f,#e8b95a);border-radius:22px;box-shadow:0 16px 36px rgba(0,0,0,.4)}
-.cell{aspect-ratio:1;border:0;border-radius:14px;font-size:clamp(20px,6vw,32px);cursor:pointer;background:linear-gradient(160deg,#ffe9a8,#e0aa4e);box-shadow:0 4px 0 #b57f2c;transition:transform .1s;touch-action:manipulation}
-.cell:active{transform:scale(.92)}.cell.dug{background:#fff7e0;box-shadow:inset 0 3px 8px rgba(0,0,0,.18);cursor:default}
-.cell.trap{background:#ffd2c2}.cell.chest{background:#ffe45e;outline:3px solid #fff}
-#msg{min-height:30px;font-weight:900;font-size:18px;color:#ffe45e;text-shadow:0 2px 0 rgba(0,0,0,.4);margin:12px 0 4px}
-#restart{border:0;border-radius:16px;padding:15px 22px;font:inherit;font-weight:900;font-size:17px;background:#ffe45e;color:#5b3400;box-shadow:0 5px 0 rgba(0,0,0,.35);cursor:pointer;max-width:480px;width:100%}
-#restart:active{transform:translateY(3px)}
-.legend{opacity:.92;font-size:14px;max-width:480px;margin:12px auto;line-height:1.6}
+#grid.shake{animation:shake .4s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.cell{position:relative;aspect-ratio:1;border:0;border-radius:14px;font-size:clamp(20px,6vw,32px);cursor:pointer;background:linear-gradient(160deg,var(--cell1),var(--cell2));box-shadow:0 4px 0 var(--cell-edge);transition:transform .1s,background .15s;touch-action:manipulation;min-height:44px}
+.cell:hover{filter:brightness(1.05)}
+.cell:active{transform:scale(.92)}
+.cell.dug{background:#fff7e0;box-shadow:inset 0 3px 8px rgba(0,0,0,.18);cursor:default}
+.cell.trap{background:#ffd2c2;animation:trapflash .45s ease}
+@keyframes trapflash{0%{background:#ff5a4d}100%{background:#ffd2c2}}
+.cell.chest{background:var(--gold);outline:3px solid #fff}
+.cell.revealed{opacity:.6;cursor:default}
+.pop{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:16px;font-weight:900;color:#1d7a3a;text-shadow:0 1px 0 #fff;pointer-events:none;animation:up .9s ease-out forwards;z-index:2;white-space:nowrap}
+.pop.neg{color:#c62f1f}
+@keyframes up{to{transform:translate(-50%,-34px);opacity:0}}
+#msg{min-height:30px;font-weight:900;font-size:clamp(16px,4.5vw,19px);color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.4);margin:12px 0 6px}
+#result{display:none;background:rgba(0,0,0,.35);border:1px solid var(--card-border);border-radius:16px;padding:12px;margin:4px auto 10px;font-weight:800;line-height:1.55;max-width:480px}
+#result.show{display:block}
+.btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:480px;margin:0 auto}
+button.act{border:0;border-radius:16px;padding:14px 20px;font:inherit;font-weight:900;font-size:16px;background:var(--gold);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.35);cursor:pointer;min-height:48px;flex:1;transition:transform .08s,box-shadow .08s,filter .15s}
+button.act:hover{filter:brightness(1.06)}
+button.act:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+#next{display:none;background:#37e08b;color:#06351a}
+#next.show{display:block}
+.legend{opacity:.94;font-size:13.5px;max-width:480px;margin:12px auto 0;line-height:1.6}
 </style></head><body>
+<div class="card">
 <h1>🏴‍☠️ Pirate Treasure Hunt</h1>
 <p class="sub">Dig for gold. Dodge the traps. Find the Captain's Chest!</p>
 <p class="es">¡Excava en busca de oro y evita las trampas!</p>
+<div class="goal">🎯 Goal: Find all 8 treasures before your shovels run out!</div>
+<p class="howto">How to play: tap a square to dig — each dig costs 1 shovel ⛏️. Clear an island to sail on: the next island has fewer shovels and more traps! · ¡Buena suerte, Capitán!</p>
 <div class="stats">
  <div class="stat"><b id="gold">0</b><span>🪙 Gold</span></div>
- <div class="stat"><b id="shovels">15</b><span>⛏️ Shovels</span></div>
+ <div class="stat" id="shovelStat"><b id="shovels">15</b><span>⛏️ Shovels</span></div>
  <div class="stat"><b id="found">0/8</b><span>💎 Treasures</span></div>
+ <div class="stat"><b id="round">1</b><span>🏝️ Island</span></div>
  <div class="stat"><b id="best">0</b><span>🏆 Best</span></div>
 </div>
 <div id="grid" aria-label="Treasure island grid"></div>
 <p id="msg">Tap a square to dig, Captain! ⛏️</p>
-<button id="restart">↻ New Island · Nueva isla</button>
+<div id="result"></div>
+<div class="btnrow">
+ <button class="act" id="restart">↻ New Game · Nueva partida</button>
+ <button class="act" id="next">⛵ Next Island ▸</button>
+</div>
 <p class="legend">💎 Gem +100 &nbsp; 🪙 Gold +30~80 &nbsp; 👑 Captain's Chest +300<br>💣 Trap: lose 50 gold &amp; 1 extra shovel &nbsp; 🦀 Crab: nothing… probably.</p>
+</div>
 <script>
 "use strict";
-var SIZE=6,TOTAL=SIZE*SIZE,SHOVELS=15;
-var board,gold,shovels,found,over,best=0;
+var SIZE=6,TOTAL=SIZE*SIZE,TREASURES=8;
+var board,gold,shovels,found,over,round,best=0;
 try{best=parseInt(localStorage.getItem("pirateBest")||"0",10)||0;}catch(e){}
+function $(id){return document.getElementById(id);}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function shovelsFor(r){return Math.max(10,16-r);}        /* Island 1: 15, then fewer each island */
+function trapsFor(r){return Math.min(12,5+r);}          /* Island 1: 6, then more each island */
 function newGame(){
- gold=0;shovels=SHOVELS;found=0;over=false;
- var kinds=["chest","gem","gem","gold","gold","gold","gold","gold","trap","trap","trap","trap","trap","trap"];
+ gold=0;round=1;
+ buildIsland();
+}
+function buildIsland(){
+ shovels=shovelsFor(round);found=0;over=false;
+ var kinds=["chest","gem","gem","gold","gold","gold","gold","gold"];
+ var t=trapsFor(round);for(var n=0;n<t;n++)kinds.push("trap");
  while(kinds.length<TOTAL)kinds.push(Math.random()<.45?"coin":"empty");
  board=shuffle(kinds);
- var grid=document.getElementById("grid");grid.innerHTML="";
+ var grid=$("grid");grid.innerHTML="";grid.classList.remove("shake");
  for(var i=0;i<TOTAL;i++){
    var b=document.createElement("button");b.className="cell";b.textContent="🏝️";b.dataset.i=i;
    b.setAttribute("aria-label","Dig square "+(i+1));
    b.onclick=(function(idx,btn){return function(){dig(idx,btn);};})(i,b);
    grid.appendChild(b);
  }
- setMsg("Tap a square to dig, Captain! ⛏️");render();
+ $("next").classList.remove("show");
+ $("result").classList.remove("show");
+ setMsg(round>1?"⛵ Island "+round+"! Fewer shovels, more traps… dig smart!":"Tap a square to dig, Captain! ⛏️");
+ render();
 }
-function setMsg(t){document.getElementById("msg").textContent=t;}
+function setMsg(t){$("msg").textContent=t;}
+function saveBest(){if(gold>best){best=gold;try{localStorage.setItem("pirateBest",String(best));}catch(e){}}}
 function render(){
- document.getElementById("gold").textContent=gold;
- document.getElementById("shovels").textContent=shovels;
- document.getElementById("found").textContent=found+"/8";
- document.getElementById("best").textContent=best;
+ saveBest();
+ $("gold").textContent=gold;
+ $("shovels").textContent=shovels;
+ $("shovelStat").classList.toggle("low",shovels<=3&&!over);
+ $("found").textContent=found+"/"+TREASURES;
+ $("round").textContent=round;
+ $("best").textContent=best;
 }
-function endGame(reason){
- over=true;
- if(gold>best){best=gold;try{localStorage.setItem("pirateBest",String(best));}catch(e){}}
- var rank=gold>=600?"👑 Pirate Legend!":gold>=400?"🏴‍☠️ Fearsome Captain!":gold>=200?"⚓ Salty Sailor!":"🦀 Beachcomber — try again!";
- setMsg(reason+" Final gold: "+gold+" · "+rank);
- // reveal remaining treasures
+function pop(btn,txt,neg){
+ var s=document.createElement("span");s.className="pop"+(neg?" neg":"");s.textContent=txt;
+ btn.appendChild(s);setTimeout(function(){s.remove();},950);
+}
+function rankFor(g){
+ if(round>1||found>=TREASURES)return g>=1200?"👑 Pirate Legend!":g>=700?"🏴‍☠️ Fearsome Captain!":g>=350?"⚓ Salty Sailor!":"🦀 Beachcomber — try again!";
+ return g>=600?"👑 Pirate Legend!":g>=400?"🏴‍☠️ Fearsome Captain!":g>=200?"⚓ Salty Sailor!":"🦀 Beachcomber — try again!";
+}
+function endGame(won,reason){
+ if(over)return;over=true;saveBest();
  var cells=document.querySelectorAll(".cell");
- for(var i=0;i<TOTAL;i++){if(!cells[i].classList.contains("dug")&&(board[i]==="chest"||board[i]==="gem")){cells[i].textContent=board[i]==="chest"?"👑":"💎";cells[i].style.opacity=".65";}}
+ for(var i=0;i<TOTAL;i++){
+   if(!cells[i].classList.contains("dug")){
+     if(board[i]==="chest"){cells[i].textContent="👑";cells[i].classList.add("revealed");}
+     else if(board[i]==="gem"){cells[i].textContent="💎";cells[i].classList.add("revealed");}
+     else if(board[i]==="gold"){cells[i].textContent="🪙";cells[i].classList.add("revealed");}
+     else if(board[i]==="trap"){cells[i].textContent="💣";cells[i].classList.add("revealed");}
+   }
+   cells[i].disabled=true;
+ }
+ var r=$("result");
+ r.innerHTML=(won?"🎉 ISLAND CLEARED!":"💀 GAME OVER")+"<br>"+reason+"<br>Final gold: "+gold+" · "+rankFor(gold)+"<br>🏆 Best: "+best+(won?"<br>⛵ Sail to the next island — fewer shovels, more traps!":"");
+ r.classList.add("show");
+ if(won)$("next").classList.add("show");
+ setMsg(won?"🎉 You found ALL the treasure! ¡Increíble!":"⛏️ Out of shovels! The island keeps its secrets…");
  render();
 }
 function dig(i,btn){
  if(over||btn.classList.contains("dug")||shovels<=0)return;
- btn.classList.add("dug");shovels--;
+ btn.classList.add("dug");btn.disabled=true;shovels--;
  var k=board[i];
- if(k==="chest"){btn.textContent="👑";btn.classList.add("chest");gold+=300;found++;setMsg("👑 THE CAPTAIN'S CHEST! +300 gold!");}
- else if(k==="gem"){btn.textContent="💎";gold+=100;found++;setMsg("💎 A sparkling gem! +100 gold");}
- else if(k==="gold"){var v=30+Math.floor(Math.random()*6)*10;btn.textContent="🪙";gold+=v;found++;setMsg("🪙 Gold coins! +"+v);}
- else if(k==="coin"){btn.textContent="🪙";gold+=10;setMsg("🪙 A few old coins. +10");}
- else if(k==="trap"){btn.textContent="💣";btn.classList.add("trap");gold=Math.max(0,gold-50);shovels=Math.max(0,shovels-1);setMsg("💣 BOOM! Trap! -50 gold, -1 shovel");}
+ if(k==="chest"){btn.textContent="👑";btn.classList.add("chest");gold+=300;found++;pop(btn,"+300");setMsg("👑 THE CAPTAIN'S CHEST! +300 gold!");}
+ else if(k==="gem"){btn.textContent="💎";gold+=100;found++;pop(btn,"+100");setMsg("💎 A sparkling gem! +100 gold");}
+ else if(k==="gold"){var v=30+Math.floor(Math.random()*6)*10;btn.textContent="🪙";gold+=v;found++;pop(btn,"+"+v);setMsg("🪙 Gold coins! +"+v);}
+ else if(k==="coin"){btn.textContent="🪙";gold+=10;pop(btn,"+10");setMsg("🪙 A few old coins. +10");}
+ else if(k==="trap"){
+   btn.textContent="💣";btn.classList.add("trap");gold=Math.max(0,gold-50);shovels=Math.max(0,shovels-1);
+   pop(btn,"-50",true);
+   var g=$("grid");g.classList.remove("shake");void g.offsetWidth;g.classList.add("shake");
+   setMsg("💣 BOOM! Trap! -50 gold, -1 shovel");
+ }
  else{btn.textContent=Math.random()<.5?"🦀":"🐚";setMsg(btn.textContent==="🦀"?"🦀 Just a crab. It judges you.":"🐚 Just shells and sand.");}
  render();
- if(found>=8)endGame("🎉 You found ALL the treasure!");
- else if(shovels<=0)endGame("⛏️ Out of shovels!");
+ if(found>=TREASURES)endGame(true,"You dug up every last treasure on Island "+round+".");
+ else if(shovels<=0)endGame(false,"You ran out of shovels on Island "+round+" with "+found+"/"+TREASURES+" treasures found.");
 }
-document.getElementById("restart").onclick=newGame;
+$("restart").onclick=newGame;
+$("next").onclick=function(){if(!over)return;round++;buildIsland();};
 newGame();
 </script></body></html>

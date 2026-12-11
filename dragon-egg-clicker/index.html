@@ -4,39 +4,66 @@
 <title>Dragon Egg Clicker — Tap, Hatch &amp; Grow Your Dragon!</title>
 <meta name="description" content="Tap the magic egg, earn coins, buy upgrades and grow a baby dragon into a legend. Free mini game, no download.">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#1b1040,#4a1d7a 55%,#8a2be2);color:#fff;min-height:100vh;text-align:center;padding:14px}
-h1{margin:6px 0 2px;font-size:clamp(28px,7vw,44px);letter-spacing:.5px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
-.sub{opacity:.92;margin:0 0 4px;font-weight:600}.es{opacity:.75;font-size:14px;margin:0 0 12px}
-.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:560px;margin:0 auto 8px}
-.stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:8px 14px;min-width:104px}
-.stat b{display:block;font-size:22px}.stat span{font-size:12px;text-transform:uppercase;letter-spacing:1px;opacity:.85}
-#stage{font-size:20px;font-weight:800;margin:8px 0 2px}#hint{opacity:.85;margin:0 0 6px;font-size:14px}
-#eggWrap{position:relative;width:min(72vw,300px);height:min(72vw,300px);margin:6px auto;cursor:pointer;user-select:none;touch-action:manipulation}
-#egg{position:absolute;inset:8% 14%;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(circle at 35% 28%,#fff7c2,#ffd54d 38%,#ff8f3d 72%,#d84f1f);box-shadow:0 18px 40px rgba(0,0,0,.45),inset -18px -24px 40px rgba(120,40,0,.35);transition:transform .08s}
-#egg:active{transform:scale(.94) rotate(-2deg)}
+:root{
+ --bg1:#1b1040;--bg2:#4a1d7a;--bg3:#8a2be2;
+ --card:rgba(255,255,255,.09);--card-border:rgba(255,255,255,.22);
+ --chip:rgba(255,255,255,.14);--gold:#ffe45e;--gold2:#ffd54d;
+ --ink:#3a1666;--good:#37e08b;--bad:#ff7a6b;
+ --shadow:0 18px 44px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,var(--bg1),var(--bg2) 55%,var(--bg3));color:#fff;min-height:100vh;text-align:center;padding:14px}
+.card{max-width:560px;margin:0 auto;background:var(--card);border:1px solid var(--card-border);border-radius:26px;box-shadow:var(--shadow);padding:18px 16px 20px;backdrop-filter:blur(4px);transition:box-shadow .3s}
+.card.flash{animation:flash .55s ease}
+.card.won{box-shadow:0 0 0 3px var(--gold),0 18px 54px rgba(255,212,77,.45)}
+@keyframes flash{0%{box-shadow:0 0 0 4px var(--gold),var(--shadow)}100%{box-shadow:var(--shadow)}}
+h1{margin:4px 0 2px;font-size:clamp(28px,7vw,42px);letter-spacing:.5px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.sub{opacity:.95;margin:0 0 2px;font-weight:600}
+.es{opacity:.78;font-size:14px;margin:0 0 10px}
+.goal{display:inline-block;background:linear-gradient(90deg,#ffb300,#ff8f3d);color:#3a1500;font-weight:900;border-radius:99px;padding:8px 16px;font-size:15px;box-shadow:0 4px 0 rgba(0,0,0,.3);margin-bottom:8px}
+.howto{opacity:.88;font-size:13.5px;margin:0 0 12px;line-height:1.5}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 auto 8px}
+.stat{background:var(--chip);border:1px solid var(--card-border);border-radius:99px;padding:7px 14px;min-width:96px}
+.stat b{display:block;font-size:21px;line-height:1.1}.stat span{font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.85}
+#stage{font-size:clamp(19px,5vw,23px);font-weight:800;margin:8px 0 2px}
+#hint{opacity:.88;margin:0 0 6px;font-size:14px}
+#eggWrap{position:relative;width:min(72vw,290px);height:min(72vw,290px);margin:6px auto;cursor:pointer;user-select:none;touch-action:manipulation}
+#egg{position:absolute;inset:8% 14%;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(circle at 35% 28%,#fff7c2,var(--gold2) 38%,#ff8f3d 72%,#d84f1f);box-shadow:0 18px 40px rgba(0,0,0,.45),inset -18px -24px 40px rgba(120,40,0,.35);transition:transform .08s}
+#eggWrap:active #egg{transform:scale(.94) rotate(-2deg)}
+#eggWrap:active #dragon{transform:scale(.95)}
 .spot{position:absolute;border-radius:50%;background:rgba(140,60,180,.55)}
-#dragon{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:150px;filter:drop-shadow(0 14px 18px rgba(0,0,0,.45));animation:bob 1.6s ease-in-out infinite}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
-.float{position:absolute;font-weight:900;color:#ffe45e;text-shadow:0 2px 0 rgba(0,0,0,.5);pointer-events:none;animation:up .9s ease-out forwards;font-size:22px}
+#dragon{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:145px;filter:drop-shadow(0 14px 18px rgba(0,0,0,.45));animation:bob 1.6s ease-in-out infinite;transition:transform .08s}
+@keyframes bob{0%,100%{margin-top:0}50%{margin-top:-12px}}
+.float{position:absolute;font-weight:900;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.5);pointer-events:none;animation:up .9s ease-out forwards;font-size:22px;z-index:3;white-space:nowrap}
+.float.golden{font-size:30px;color:#fff3a0;text-shadow:0 0 12px #ffb300,0 2px 0 rgba(0,0,0,.5)}
 @keyframes up{to{transform:translateY(-90px);opacity:0}}
 .bar{max-width:420px;height:18px;background:rgba(0,0,0,.35);border-radius:99px;margin:8px auto;overflow:hidden;border:1px solid rgba(255,255,255,.35)}
-#fill{height:100%;width:0%;background:linear-gradient(90deg,#37e08b,#ffe45e);transition:width .2s}
-.shop{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:560px;margin:14px auto}
-button{border:0;border-radius:16px;padding:14px 10px;font:inherit;font-weight:800;cursor:pointer;background:#fff;color:#3a1666;box-shadow:0 5px 0 rgba(0,0,0,.3)}
-button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}button:disabled{opacity:.45;cursor:not-allowed}
+#fill{height:100%;width:0%;background:linear-gradient(90deg,var(--good),var(--gold));transition:width .2s}
+.shop{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px auto 10px}
+button{border:0;border-radius:16px;padding:14px 10px;font:inherit;font-weight:800;cursor:pointer;background:#fff;color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.3);min-height:48px;transition:transform .08s,box-shadow .08s,filter .15s,opacity .15s}
+button:hover{filter:brightness(1.06)}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
 button small{display:block;font-weight:600;opacity:.75;margin-top:3px}
-#restart{background:#ffe45e;max-width:560px;width:100%}
-#msg{min-height:26px;font-weight:800;color:#ffe45e}
-@media(max-width:420px){.shop{grid-template-columns:1fr 1fr}}
+button.locked{opacity:.5}
+button.shake{animation:shake .35s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#restart{background:var(--gold);width:100%;font-size:16px}
+#msg{min-height:26px;font-weight:800;color:var(--gold);margin:6px 0 2px}
+#winBanner{display:none;background:linear-gradient(90deg,#ffb300,var(--gold));color:#3a1500;font-weight:900;border-radius:16px;padding:12px;margin:8px 0 4px;font-size:17px;animation:bob 1.6s ease-in-out infinite}
+.card.won #winBanner{display:block}
 </style></head><body>
+<div class="card" id="card">
 <h1>🐉 Dragon Egg Clicker</h1>
 <p class="sub">Tap the egg, earn coins, hatch a legend!</p>
 <p class="es">¡Toca el huevo, gana monedas y cría un dragón!</p>
+<div class="goal">🎯 Goal: Reach Level 10 — Legendary Dragon! 🏆</div>
+<p class="howto">How to play: tap the egg to earn 🪙 coins and fill the progress bar. Spend coins on upgrades — each level needs more progress and every upgrade costs more than the last!</p>
 <div class="stats">
  <div class="stat"><b id="coins">0</b><span>🪙 Coins</span></div>
  <div class="stat"><b id="level">1</b><span>⭐ Level</span></div>
  <div class="stat"><b id="perTap">1</b><span>👆 Per Tap</span></div>
  <div class="stat"><b id="perSec">0</b><span>⏱ Per Sec</span></div>
+ <div class="stat"><b id="best">—</b><span>🏆 Best Lv</span></div>
 </div>
 <div id="stage">🥚 Mysterious Egg</div><p id="hint">Tap the egg! <span id="need"></span></p>
 <div id="eggWrap" role="button" aria-label="Tap the dragon egg">
@@ -44,6 +71,7 @@ button small{display:block;font-weight:600;opacity:.75;margin-top:3px}
  <div id="dragon">🐲</div>
 </div>
 <div class="bar"><div id="fill"></div></div>
+<div id="winBanner">🏆 LEGENDARY DRAGON! ¡Lo lograste! You win! 🎉</div>
 <p id="msg"></p>
 <div class="shop">
  <button id="buyTap">🔥 Stronger Tap<small id="tapCost"></small></button>
@@ -52,63 +80,84 @@ button small{display:block;font-weight:600;opacity:.75;margin-top:3px}
  <button id="buyFeast">🍖 Dragon Feast<small id="feastCost"></small></button>
 </div>
 <button id="restart">↻ Restart Game · Reiniciar</button>
-<p style="opacity:.7;font-size:13px">Goal: Reach Level 10 — Legendary Dragon! 🏆</p>
+</div>
 <script>
 "use strict";
 var stages=[[1,"🥚 Mysterious Egg","🥚"],[2,"✨ Cracking Egg","🥚"],[3,"🐣 Baby Dragon","🐣"],[5,"🐲 Young Dragon","🐲"],[7,"🐉 Sky Dragon","🐉"],[9,"👑 Royal Dragon","🐉"],[10,"🏆 LEGENDARY DRAGON","🐉"]];
-var S;
-function reset(){S={coins:0,level:1,progress:0,perTap:1,perSec:0,luck:0,tapLv:0,autoLv:0,luckLv:0,feastLv:0,taps:0};render();}
+var S,best=0;
+try{best=parseInt(localStorage.getItem("dragonBestLv")||"0",10)||0;}catch(e){}
+function saveBest(){if(S.level>best){best=S.level;try{localStorage.setItem("dragonBestLv",String(best));}catch(e){}}}
+function reset(){S={coins:0,level:1,progress:0,perTap:1,perSec:0,luck:0,tapLv:0,autoLv:0,luckLv:0,feastLv:0,taps:0};document.getElementById("card").classList.remove("won");render();}
 function needFor(lv){return 20+lv*lv*12;}
 function stageFor(lv){var s=stages[0];for(var i=0;i<stages.length;i++){if(lv>=stages[i][0])s=stages[i];}return s;}
 function costs(){return{tap:Math.floor(25*Math.pow(1.7,S.tapLv)),auto:Math.floor(60*Math.pow(1.8,S.autoLv)),luck:Math.floor(120*Math.pow(2.1,S.luckLv)),feast:Math.floor(200*Math.pow(2.2,S.feastLv))};}
 function fmt(n){return Math.floor(n).toLocaleString("en-US");}
+function $(id){return document.getElementById(id);}
 function render(){
  var c=costs(),st=stageFor(S.level);
- document.getElementById("coins").textContent=fmt(S.coins);
- document.getElementById("level").textContent=S.level;
- document.getElementById("perTap").textContent=fmt(S.perTap);
- document.getElementById("perSec").textContent=fmt(S.perSec);
- document.getElementById("stage").textContent=st[1];
- document.getElementById("need").textContent=S.level>=10?"You did it! 🎉":"Next level: "+fmt(S.progress)+" / "+fmt(needFor(S.level));
- document.getElementById("fill").style.width=(S.level>=10?100:Math.min(100,S.progress/needFor(S.level)*100))+"%";
+ $("coins").textContent=fmt(S.coins);
+ $("level").textContent=S.level;
+ $("perTap").textContent=fmt(S.perTap);
+ $("perSec").textContent=fmt(S.perSec);
+ $("best").textContent=best>0?best:"—";
+ $("stage").textContent=st[1];
+ $("need").textContent=S.level>=10?"You did it! 🎉":"Next level: "+fmt(S.progress)+" / "+fmt(needFor(S.level));
+ $("fill").style.width=(S.level>=10?100:Math.min(100,S.progress/needFor(S.level)*100))+"%";
  var hatched=S.level>=3;
- document.getElementById("egg").style.display=hatched?"none":"block";
- var d=document.getElementById("dragon");d.style.display=hatched?"flex":"none";d.textContent=st[2];
- document.getElementById("tapCost").textContent="+1 per tap · 🪙 "+fmt(c.tap);
- document.getElementById("autoCost").textContent="+2 coins/sec · 🪙 "+fmt(c.auto);
- document.getElementById("luckCost").textContent="+5% golden tap (x10) · 🪙 "+fmt(c.luck);
- document.getElementById("feastCost").textContent="+10 progress & coins x2 tap · 🪙 "+fmt(c.feast);
- document.getElementById("buyTap").disabled=S.coins<c.tap;
- document.getElementById("buyAuto").disabled=S.coins<c.auto;
- document.getElementById("buyLuck").disabled=S.coins<c.luck;
- document.getElementById("buyFeast").disabled=S.coins<c.feast;
+ $("egg").style.display=hatched?"none":"block";
+ var d=$("dragon");d.style.display=hatched?"flex":"none";d.textContent=st[2];
+ $("tapCost").textContent="+1 per tap · 🪙 "+fmt(c.tap);
+ $("autoCost").textContent="+2 coins/sec · 🪙 "+fmt(c.auto);
+ $("luckCost").textContent="+5% golden tap (x10) · 🪙 "+fmt(c.luck);
+ $("feastCost").textContent="+10 progress & tap power x2 · 🪙 "+fmt(c.feast);
+ $("buyTap").classList.toggle("locked",S.coins<c.tap);
+ $("buyAuto").classList.toggle("locked",S.coins<c.auto);
+ $("buyLuck").classList.toggle("locked",S.coins<c.luck);
+ $("buyFeast").classList.toggle("locked",S.coins<c.feast);
 }
-function gain(amount,x,y){
- S.coins+=amount;S.progress+=amount;
- while(S.level<10&&S.progress>=needFor(S.level)){S.progress-=needFor(S.level);S.level++;document.getElementById("msg").textContent="🎉 Level "+S.level+"! "+stageFor(S.level)[1];if(S.level>=10){S.progress=0;document.getElementById("msg").textContent="🏆 LEGENDARY DRAGON! Score: "+fmt(S.coins)+" coins in "+S.taps+" taps!";}}
- if(x!==undefined){var f=document.createElement("div");f.className="float";f.textContent="+"+fmt(amount);f.style.left=x+"px";f.style.top=y+"px";document.getElementById("eggWrap").appendChild(f);setTimeout(function(){f.remove();},950);}
+function floatText(txt,x,y,golden){
+ var f=document.createElement("div");f.className="float"+(golden?" golden":"");f.textContent=txt;
+ f.style.left=x+"px";f.style.top=y+"px";$("eggWrap").appendChild(f);setTimeout(function(){f.remove();},950);
+}
+function addProgress(amount){
+ if(S.level>=10)return;
+ S.progress+=amount;
+ while(S.level<10&&S.progress>=needFor(S.level)){
+  S.progress-=needFor(S.level);S.level++;saveBest();
+  var card=$("card");card.classList.remove("flash");void card.offsetWidth;card.classList.add("flash");
+  if(S.level>=10){S.progress=0;card.classList.add("won");$("msg").textContent="🏆 LEGENDARY DRAGON! Score: "+fmt(S.coins)+" coins in "+fmt(S.taps)+" taps!";}
+  else $("msg").textContent="🎉 Level "+S.level+"! "+stageFor(S.level)[1];
+ }
+}
+function gain(amount,x,y,golden){
+ S.coins+=amount;addProgress(amount);
+ if(x!==undefined)floatText("+"+fmt(amount),x,y,golden);
  render();
 }
-document.getElementById("eggWrap").addEventListener("pointerdown",function(e){
+$("eggWrap").addEventListener("pointerdown",function(e){
  S.taps++;var r=this.getBoundingClientRect();var golden=Math.random()<S.luck;
  var amt=S.perTap*(golden?10:1);
- if(golden)document.getElementById("msg").textContent="✨ GOLDEN TAP x10!";
- gain(amt,e.clientX-r.left-14,e.clientY-r.top-10);
+ if(golden)$("msg").textContent="✨ GOLDEN TAP x10! ¡Toque dorado!";
+ gain(amt,e.clientX-r.left-14,e.clientY-r.top-10,golden);
 });
-function buy(kind){
+function buy(kind,btn){
  var c=costs();
- if(kind==="tap"&&S.coins>=c.tap){S.coins-=c.tap;S.tapLv++;S.perTap+=1;}
- else if(kind==="auto"&&S.coins>=c.auto){S.coins-=c.auto;S.autoLv++;S.perSec+=2;}
- else if(kind==="luck"&&S.coins>=c.luck){S.coins-=c.luck;S.luckLv++;S.luck=Math.min(.5,S.luck+.05);}
- else if(kind==="feast"&&S.coins>=c.feast){S.coins-=c.feast;S.feastLv++;S.perTap*=2;gain(10);}
- else return;
+ if(kind==="tap"&&S.coins>=c.tap){S.coins-=c.tap;S.tapLv++;S.perTap+=1;$("msg").textContent="🔥 Stronger Tap! Now +"+fmt(S.perTap)+" per tap.";}
+ else if(kind==="auto"&&S.coins>=c.auto){S.coins-=c.auto;S.autoLv++;S.perSec+=2;$("msg").textContent="🧚 A Helper Fairy joins you! +2 coins/sec.";}
+ else if(kind==="luck"&&S.coins>=c.luck){S.coins-=c.luck;S.luckLv++;S.luck=Math.min(.5,S.luck+.05);$("msg").textContent="🍀 Lucky Charm! Golden tap chance: "+Math.round(S.luck*100)+"%.";}
+ else if(kind==="feast"&&S.coins>=c.feast){S.coins-=c.feast;S.feastLv++;S.perTap*=2;addProgress(10);$("msg").textContent="🍖 Feast! Tap power doubled, +10 progress.";}
+ else{
+  btn.classList.remove("shake");void btn.offsetWidth;btn.classList.add("shake");
+  $("msg").textContent="🪙 Not enough coins yet — keep tapping! ¡Sigue tocando!";
+  return;
+ }
  render();
 }
-document.getElementById("buyTap").onclick=function(){buy("tap");};
-document.getElementById("buyAuto").onclick=function(){buy("auto");};
-document.getElementById("buyLuck").onclick=function(){buy("luck");};
-document.getElementById("buyFeast").onclick=function(){buy("feast");};
-document.getElementById("restart").onclick=function(){document.getElementById("msg").textContent="";reset();};
-setInterval(function(){if(S.perSec>0)gain(S.perSec);},1000);
+$("buyTap").onclick=function(){buy("tap",this);};
+$("buyAuto").onclick=function(){buy("auto",this);};
+$("buyLuck").onclick=function(){buy("luck",this);};
+$("buyFeast").onclick=function(){buy("feast",this);};
+$("restart").onclick=function(){$("msg").textContent="";reset();};
+setInterval(function(){if(S&&S.perSec>0){S.coins+=S.perSec;addProgress(S.perSec);render();}},1000);
 reset();
 </script></body></html>

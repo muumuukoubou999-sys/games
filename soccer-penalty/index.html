@@ -3,47 +3,75 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Penalty Shootout!</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(#38bdf8,#22c55e 55%,#15803d);color:#fff;min-height:100vh;text-align:center;padding:14px}
-h1{margin:4px 0 0;font-size:clamp(30px,8vw,52px);text-shadow:0 3px 0 #166534}.sub{opacity:.95;margin:2px 0 10px;font-weight:700}
-.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.pill{background:#0008;padding:8px 14px;border-radius:999px;font-weight:800}
-.goal{position:relative;max-width:560px;height:min(58vw,330px);margin:16px auto;background:repeating-linear-gradient(0deg,#ffffff22 0 2px,transparent 2px 28px),repeating-linear-gradient(90deg,#ffffff22 0 2px,transparent 2px 28px),#bbf7d0;border:8px solid #fff;border-bottom:none;border-radius:8px 8px 0 0;overflow:hidden}
+:root{--sky:#38bdf8;--grass:#22c55e;--grass-d:#15803d;--ink:#052e16;--gold:#facc15;--gold-d:#a16207;--card:#bbf7d0;--danger:#ef4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(180deg,var(--sky),var(--grass) 55%,var(--grass-d));color:#fff;min-height:100vh;text-align:center;padding:14px}
+h1{margin:4px 0 0;font-size:clamp(30px,8vw,52px);text-shadow:0 3px 0 #166534}
+.sub{opacity:.95;margin:2px 0 6px;font-weight:700}
+.goal-line{font-weight:900;background:#0007;display:inline-block;padding:6px 16px;border-radius:999px;margin:2px 0 10px;font-size:clamp(14px,4vw,17px)}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pill{background:#0008;padding:8px 14px;border-radius:999px;font-weight:800;min-height:36px;display:inline-flex;align-items:center}
+.goal{position:relative;max-width:560px;height:min(58vw,330px);margin:16px auto;background:repeating-linear-gradient(0deg,#ffffff22 0 2px,transparent 2px 28px),repeating-linear-gradient(90deg,#ffffff22 0 2px,transparent 2px 28px),var(--card);border:8px solid #fff;border-bottom:none;border-radius:16px 16px 0 0;overflow:hidden;box-shadow:0 14px 30px #0005}
+.goal.shake{animation:shake .4s}
+.goal.flash{animation:flash .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 #ef444400}30%{box-shadow:0 0 0 6px var(--danger)}100%{box-shadow:0 14px 30px #0005}}
 .zones{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr}
-.zones button{background:transparent;border:1px dashed #ffffff55;color:#14532d;font-size:26px;font-weight:900;cursor:pointer}.zones button:active{background:#fde04788}
-#keeper{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:76px;transition:all .35s;pointer-events:none;filter:drop-shadow(0 4px 3px #0006)}
-#ball{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:42px;transition:all .35s;pointer-events:none}
+.zones button{background:transparent;border:1px dashed #ffffff55;color:#14532d;font-size:26px;font-weight:900;cursor:pointer;min-height:44px;transition:background .15s}
+.zones button:hover{background:#fde04755}
+.zones button:active{background:#fde04788}
+#keeper{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:76px;transition:left .35s,top .35s;pointer-events:none;filter:drop-shadow(0 4px 3px #0006);z-index:2}
+#ball{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:42px;transition:left .35s,top .35s,bottom .35s,transform .35s;pointer-events:none;z-index:3}
+.pop{position:absolute;font-size:30px;font-weight:900;color:var(--gold);text-shadow:0 2px 0 #0009;pointer-events:none;z-index:5;animation:rise 1s ease-out forwards}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1;transform:translate(-50%,-14px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-64px) scale(1)}}
 #msg{font-size:clamp(20px,5vw,30px);font-weight:900;min-height:38px;text-shadow:0 2px 0 #0006}
-.dots{font-size:24px;letter-spacing:4px}.btn{background:#facc15;color:#713f12;border:0;padding:14px 28px;border-radius:999px;font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #a16207}.btn:active{transform:translateY(3px)}
+.dots{font-size:24px;letter-spacing:4px}
+.btn{background:var(--gold);color:#713f12;border:0;padding:14px 28px;border-radius:999px;font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 var(--gold-d);min-height:52px;transition:transform .1s,box-shadow .1s,filter .15s}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--gold-d)}
 small{display:block;margin-top:10px;opacity:.9}
 </style></head><body>
 <h1>⚽ Penalty Shootout!</h1><p class="sub">¡Tanda de penales! Tap a corner to shoot.</p>
+<div><span class="goal-line">🎯 Score 4 of 5 to win! · ¡Marca 4 de 5 para ganar!</span></div>
 <div class="bar"><span class="pill">Round <span id="round">1</span>/5</span><span class="pill">Goals: <span id="score">0</span></span><span class="pill">Best: <span id="best">0</span></span></div>
-<div class="goal"><div class="zones" id="zones"></div><div id="keeper">🧤</div><div id="ball">⚽</div></div>
+<div class="goal" id="goal"><div class="zones" id="zones"></div><div id="keeper">🧤</div><div id="ball">⚽</div></div>
 <div class="dots" id="dots">○○○○○</div><div id="msg">Pick your spot!</div>
 <button class="btn" id="restart">↻ Restart / Reiniciar</button>
-<small>Corners are harder for the keeper — but you might miss!</small>
+<small>Corners are harder for the keeper — but you might miss! The keeper gets faster every round. 🧤</small>
 <script>
-var round=1,score=0,results=[],busy=false,best=+localStorage.getItem('penaltyBest')||0;
+var round=1,score=0,results=[],busy=false,token=0,best=+localStorage.getItem('penaltyBest')||0;
 var names=['Top Left','Top Center','Top Right','Bottom Left','Bottom Center','Bottom Right'];
 var pos=[[18,22],[50,22],[82,22],[18,72],[50,72],[82,72]];
-var zones=document.getElementById('zones');
+var zones=document.getElementById('zones'),goalEl=document.getElementById('goal');
 for(var i=0;i<6;i++){(function(i){var b=document.createElement('button');b.textContent='◎';b.setAttribute('aria-label',names[i]);b.onclick=function(){shoot(i)};zones.appendChild(b)})(i)}
 function render(){document.getElementById('round').textContent=Math.min(round,5);document.getElementById('score').textContent=score;document.getElementById('best').textContent=best;
 var d='';for(var i=0;i<5;i++)d+=results[i]===undefined?'○':results[i]?'●':'✕';document.getElementById('dots').textContent=d}
-function shoot(i){if(busy||round>5)return;busy=true;
-var keeperPick=Math.floor(Math.random()*6);
+function popup(x,y,txt){var p=document.createElement('div');p.className='pop';p.textContent=txt;p.style.left=x+'%';p.style.top=y+'%';goalEl.appendChild(p);setTimeout(function(){p.remove()},1000)}
+function shoot(i){if(busy||round>5)return;busy=true;var my=++token;
+/* Difficulty ramp: keeper reacts faster, reads shots better, corners get riskier each round */
+var speed=Math.max(.16,.36-(round-1)*.05);
+var readChance=.1+(round-1)*.07;
+var keeperPick=Math.random()<readChance?i:Math.floor(Math.random()*6);
 var corner=(i===0||i===2||i===3||i===5);
-var miss=corner&&Math.random()<0.12;
-var saved=!miss&&(keeperPick===i||(!corner&&Math.random()<0.25));
+var miss=corner&&Math.random()<(.10+(round-1)*.02);
+var saved=!miss&&(keeperPick===i||(!corner&&Math.random()<(.25+(round-1)*.06)));
 var k=document.getElementById('keeper'),ball=document.getElementById('ball');
+k.style.transitionDuration=speed+'s';ball.style.transitionDuration=speed+'s';
 k.style.left=pos[keeperPick][0]+'%';k.style.top=pos[keeperPick][1]+'%';
 ball.style.left=(miss?(i%3===0?2:98):pos[i][0])+'%';ball.style.bottom='auto';ball.style.top=pos[i][1]+'%';ball.style.transform='translate(-50%,-50%) scale(.7)';
 var goal=!miss&&!saved;if(goal)score++;results.push(goal);
 document.getElementById('msg').textContent=miss?'😱 Wide! ¡Fuera!':saved?'🧤 Saved! ¡Parada!':'🎉 GOAL! ¡GOOOL!';
+if(goal)popup(pos[i][0],pos[i][1],'+1 ⚽');
+else{goalEl.classList.remove('shake','flash');void goalEl.offsetWidth;goalEl.classList.add('shake','flash')}
 round++;render();
-setTimeout(function(){busy=false;k.style.left='50%';k.style.top='42%';ball.style.left='50%';ball.style.top='auto';ball.style.bottom='8px';ball.style.transform='translateX(-50%)';
+setTimeout(function(){if(my!==token)return;busy=false;k.style.left='50%';k.style.top='42%';ball.style.left='50%';ball.style.top='auto';ball.style.bottom='8px';ball.style.transform='translateX(-50%)';
 if(round>5){if(score>best){best=score;localStorage.setItem('penaltyBest',best)}
-document.getElementById('msg').textContent=(score===5?'🏆 Perfect! 5/5 — Champion!':score>=3?'⭐ Great! '+score+'/5 goals!':'💪 '+score+'/5 — Try again!')+' Tap Restart.';
+document.getElementById('msg').textContent=(score===5?'🏆 Perfect! 5/5 — ¡Campeón!':score>=4?'🏆 You win! '+score+'/5 goals!':score>=3?'⭐ Close! '+score+'/5 — you needed 4!':'💪 '+score+'/5 — you needed 4. Try again!')+' Tap Restart.';
 render()}else document.getElementById('msg').textContent='Round '+round+': pick your spot!'},1100)}
-document.getElementById('restart').onclick=function(){round=1;score=0;results=[];busy=false;document.getElementById('msg').textContent='Pick your spot!';render()};
+document.getElementById('restart').onclick=function(){token++;round=1;score=0;results=[];busy=false;
+var k=document.getElementById('keeper'),ball=document.getElementById('ball');
+k.style.left='50%';k.style.top='42%';ball.style.left='50%';ball.style.top='auto';ball.style.bottom='8px';ball.style.transform='translateX(-50%)';
+goalEl.classList.remove('shake','flash');
+document.getElementById('msg').textContent='Pick your spot!';render()};
 render();
 </script></body></html>
