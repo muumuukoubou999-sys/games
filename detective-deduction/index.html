@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>探偵推理ファイル | Detective Deduction</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#10131f,#1d2338 60%,#2a2138);color:#f4f1e8;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 32px}
+h1{font-size:30px;margin:8px 0 2px}.sub{opacity:.7;font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:14px}
+.card{background:#f7f0dc;color:#23202a;border-radius:6px 18px 18px 18px;padding:18px;margin:12px 0;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.tag{display:inline-block;background:#b3392e;color:#fff;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;letter-spacing:.1em}
+h2{margin:10px 0 8px;font-size:22px}p{line-height:1.7}
+.meta{display:flex;justify-content:space-between;font-weight:800;font-size:14px;opacity:.9}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.btn{display:block;width:100%;min-height:56px;padding:13px 14px;border:0;border-radius:14px;background:#fff;color:#23202a;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25);text-align:left}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn small{display:block;font-weight:600;opacity:.65;margin-top:3px;font-size:13px;line-height:1.45}
+.btn.primary{background:#e9b44c;text-align:center;font-size:18px;margin:10px 0}
+.btn.loc{background:#2e3a5c;color:#fff;text-align:center;font-size:17px}
+.btn.loc.done{background:#8b93a8;opacity:.75}
+.btn.suspect{background:#fff;border:2px solid #d8cdb2}
+.clue{background:#fff8e6;border-left:5px solid #e9b44c;border-radius:8px;padding:10px 12px;margin:8px 0;line-height:1.6;font-size:15px}
+.hidden{display:none!important}.big{font-size:44px;text-align:center;margin:6px}
+.score{text-align:center;font-size:18px;line-height:1.75}
+.correct{outline:4px solid #3fae5a}.wrong{outline:4px solid #d64541}
+footer{text-align:center;opacity:.55;font-size:12px;margin-top:18px}
+</style></head><body><div class="wrap">
+<h1>🕵️ 探偵推理ファイル</h1><div class="sub">Detective Deduction</div>
+
+<div id="start" class="card">
+<span class="tag">事件簿</span>
+<p>あなたは名探偵。4つの事件を解き明かそう。</p>
+<p>各事件では<b>調査できるのは3か所まで</b>。手がかりを集めたら、容疑者の中から犯人を1人指名する。少ない調査で当てると高得点だ。</p>
+<button class="btn primary" id="startBtn">🔍 捜査開始</button>
+</div>
+
+<div id="game" class="hidden">
+<div class="meta"><span id="caseLabel"></span><span id="scoreLabel"></span></div>
+<div class="card">
+<span class="tag" id="caseTag"></span>
+<h2 id="caseTitle"></h2>
+<p id="caseIntro"></p>
+<div id="investigate">
+<p style="font-weight:800;margin-bottom:0">📍 調査場所（<span id="leftLabel"></span>）</p>
+<div class="grid" id="locations"></div>
+<div id="clues"></div>
+<button class="btn primary hidden" id="accuseBtn">👉 犯人を指名する</button>
+</div>
+<div id="accuse" class="hidden">
+<p style="font-weight:800">犯人は誰だ？</p>
+<div id="suspects"></div>
+</div>
+<div id="verdict" class="hidden">
+<div class="big" id="verdictEmoji"></div>
+<p id="verdictText" style="line-height:1.75"></p>
+<button class="btn primary" id="nextBtn">次の事件へ →</button>
+</div>
+</div>
+</div>
+
+<div id="result" class="card hidden">
+<div class="big" id="rankEmoji">🏆</div>
+<h2 style="text-align:center" id="rankTitle"></h2>
+<p class="score" id="resultText"></p>
+<button class="btn primary" id="restartBtn">🔁 もう一度捜査する</button>
+</div>
+<footer>タップだけで遊べます ・ 全4事件 ・ 約4分</footer>
+</div>
+<script>
+"use strict";
+const CASES=[
+{
+ title:"消えた宝石『星のしずく』",intro:"資産家の屋敷で、夕食の最中に宝石が消えた。金庫は開いていたが、鍵は当主だけが持っているはずだった。",
+ locations:[
+  {icon:"🗄️",name:"金庫",clue:"金庫のダイヤルに指紋は1種類だけ。だが、つまみに新しい油の跡。最近、誰かが整備したようだ。"},
+  {icon:"🍽️",name:"食堂",clue:"夕食は19時から20時。席を立ったのは、給仕の若者だけだったと全員が証言している。"},
+  {icon:"🌹",name:"庭",clue:"庭師が言う。「19時半、書斎の窓に人影が見えました。帽子をかぶった背の高い人でした」"},
+  {icon:"📚",name:"書斎",clue:"机の上に帽子と手袋。執事のものだ。だが手袋は両方ともきれいで、油の跡はない。"}
+ ],
+ suspects:[
+  {name:"執事・黒田（62）",desc:"金庫の整備を任されている。背が高く、帽子を愛用。"},
+  {name:"給仕・若林（24）",desc:"夕食中に席を立った唯一の人物。背は低め。"},
+  {name:"姪・美咲（28）",desc:"宝石の相続人。夕食中はずっと席にいた。"}
+ ],
+ culprit:0,
+ explain:"犯人は執事・黒田。金庫の油の跡は整備を任された彼の仕事の痕跡で、庭師が見た「帽子の背の高い人影」も彼。給仕が席を立ったのは囮のような偶然で、彼は食堂と厨房の往復だけだった。"
+},
+{
+ title:"図書館の破られたページ",intro:"町の図書館で、貴重な郷土史の1ページが破り取られた。そのページには、ある土地の古い所有者が書かれていたという。",
+ locations:[
+  {icon:"📖",name:"郷土史の棚",clue:"破られた跡は丁寧で、はさみで切ったようにまっすぐ。隣の本に、青いインクの小さな染み。"},
+  {icon:"🪑",name:"閲覧席",clue:"席に残されたメモ。「地価が上がる前に…」と書かれ、途中で消されている。筆跡は几帳面。"},
+  {icon:"🧹",name:"受付",clue:"司書の証言。「その日、土地のことで役場の人が来ました。青いボールペンを使っていました」"},
+  {icon:"🪟",name:"窓際",clue:"窓の外に学生の自転車。だが学生は試験勉強で、郷土史には触れていないと証言。"}
+ ],
+ suspects:[
+  {name:"役場職員・佐藤（45）",desc:"土地開発の担当。青いボールペンを愛用し、字が几帳面。"},
+  {name:"学生・葵（17）",desc:"窓際で試験勉強をしていた。"},
+  {name:"司書・田村（55）",desc:"本の管理者。はさみをよく使う。"}
+ ],
+ culprit:0,
+ explain:"犯人は役場職員の佐藤。青いインクの染み、几帳面なメモ、そして地価が上がる土地の所有記録を消す動機がそろっている。司書のはさみは通常業務のもので、学生には動機がない。"
+},
+{
+ title:"真夜中のパン屋の行列",intro:"人気パン屋の限定パンが、開店前に全部なくなっていた。店主は「鍵はかけた」と言い、裏口にも鍵がかかっていた。",
+ locations:[
+  {icon:"🚪",name:"裏口",clue:"鍵はかかっているが、ドアの下に小麦粉の足跡。足跡は店の中から外へ向かっている。"},
+  {icon:"🥖",name:"陳列棚",clue:"限定パンだけが消え、他のパンは無事。棚の値札が1枚、床に落ちている。"},
+  {icon:"📦",name:"倉庫",clue:"段ボールの中に、まだ温かい限定パンが20個。誰かが隠したようだ。"},
+  {icon:"💰",name:"レジ",clue:"レジのお金は無事。昨日の売上メモに「限定パン、明日の分も焼く」と店主の字。"}
+ ],
+ suspects:[
+  {name:"常連客・ゴン太（40）",desc:"限定パンの大ファン。開店前から並んでいた。"},
+  {name:"新人バイト・ユイ（19）",desc:"昨夜、閉店作業を担当。倉庫の鍵を持っている。"},
+  {name:"店主・大将（58）",desc:"限定パンを焼く本人。鍵は店主とバイトだけが持つ。"}
+ ],
+ culprit:1,
+ explain:"犯人はバイトのユイ。パンは盗まれたのではなく倉庫に隠されていた。閉店作業で棚から倉庫へ移し、後で転売するつもりだったのだ。足跡が中から外へ向かうのは、隠した後に裏口から出たため。"
+},
+{
+ title:"水族館の消えたペンギン",intro:"朝、水族館のペンギン『ポン太』が飼育エリアから消えていた。扉は閉まっており、監視カメラは故障中だった。",
+ locations:[
+  {icon:"🐧",name:"飼育エリア",clue:"羽が数枚と、濡れた足跡。足跡はプールから職員通路へ続いている。"},
+  {icon:"🧊",name:"冷凍庫",clue:"魚の在庫がいつもより減っている。誰かが多めに餌を出したようだ。"},
+  {icon:"🎫",name:"入口ゲート",clue:"夜間にゲートを開けた記録はない。外から入った者はいない。"},
+  {icon:"🛠️",name:"職員室",clue:"飼育員のメモ。「ポン太、足の怪我が心配。明日、病院へ連れて行く」日付は昨日のもの。"}
+ ],
+ suspects:[
+  {name:"飼育員・海野（33）",desc:"ポン太の担当。怪我を心配していた。"},
+  {name:"清掃員・森（50）",desc:"夜間に館内を清掃していた。動物には触れない決まり。"},
+  {name:"来館者・謎の男",desc:"昨日、ペンギンの写真を大量に撮っていた。"}
+ ],
+ culprit:0,
+ explain:"実は事件ではなかった。飼育員の海野が、怪我をしたポン太を早朝に動物病院へ連れて行っていたのだ。濡れた足跡と減った魚は、移動前の餌やりの跡。メモが決め手だった。"
+}
+];
+let order,idx,score,left,found,correctCount;
+const $=id=>document.getElementById(id);
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function start(){
+ order=shuffle(CASES.map((_,i)=>i));idx=0;score=0;correctCount=0;
+ $("start").classList.add("hidden");$("result").classList.add("hidden");$("game").classList.remove("hidden");
+ showCase();window.scrollTo(0,0);
+}
+function showCase(){
+ const c=CASES[order[idx]];left=3;found=0;
+ $("caseLabel").textContent="事件 "+(idx+1)+" / "+CASES.length;
+ $("scoreLabel").textContent="スコア "+score;
+ $("caseTag").textContent="CASE "+(idx+1);
+ $("caseTitle").textContent=c.title;$("caseIntro").textContent=c.intro;
+ $("investigate").classList.remove("hidden");$("accuse").classList.add("hidden");$("verdict").classList.add("hidden");
+ $("clues").innerHTML="";$("accuseBtn").classList.add("hidden");
+ updateLeft();
+ const box=$("locations");box.innerHTML="";
+ c.locations.forEach(loc=>{
+  const b=document.createElement("button");b.className="btn loc";
+  b.textContent=loc.icon+" "+loc.name;
+  b.onclick=()=>{
+   if(b.disabled||left<=0)return;
+   b.disabled=true;b.classList.add("done");b.textContent="✓ "+loc.name;
+   left--;found++;updateLeft();
+   const d=document.createElement("div");d.className="clue";d.textContent="🔎 "+loc.clue;
+   $("clues").appendChild(d);
+   $("accuseBtn").classList.remove("hidden");
+   if(left<=0)$("accuseBtn").textContent="👉 調査終了。犯人を指名する";
+  };
+  box.appendChild(b);
+ });
+ window.scrollTo(0,0);
+}
+function updateLeft(){$("leftLabel").textContent="あと "+left+" か所";}
+$("accuseBtn").onclick=()=>{
+ const c=CASES[order[idx]];
+ $("investigate").classList.add("hidden");$("accuse").classList.remove("hidden");
+ const box=$("suspects");box.innerHTML="";
+ c.suspects.forEach((s,i)=>{
+  const b=document.createElement("button");b.className="btn suspect";b.style.margin="10px 0";
+  b.innerHTML="👤 "+s.name+"<small>"+s.desc+"</small>";
+  b.onclick=()=>judge(i,b);
+  box.appendChild(b);
+ });
+ window.scrollTo(0,0);
+};
+function judge(i,btn){
+ const c=CASES[order[idx]];const ok=i===c.culprit;
+ document.querySelectorAll("#suspects .btn").forEach(b=>b.disabled=true);
+ btn.classList.add(ok?"correct":"wrong");
+ let gained=0;
+ if(ok){correctCount++;gained=100+left*50;score+=gained;}
+ $("scoreLabel").textContent="スコア "+score;
+ $("verdict").classList.remove("hidden");
+ $("verdictEmoji").textContent=ok?"🎯":"💭";
+ $("verdictText").innerHTML="<b>"+(ok?"正解！ +"+gained+"点":"残念…犯人は "+c.suspects[c.culprit].name+" だった。")+"</b><br>"+c.explain;
+ $("nextBtn").textContent=idx>=CASES.length-1?"結果を見る 🏆":"次の事件へ →";
+ $("nextBtn").scrollIntoView({behavior:"smooth",block:"center"});
+}
+$("nextBtn").onclick=()=>{
+ idx++;
+ if(idx>=CASES.length)return finish();
+ showCase();
+};
+function finish(){
+ $("game").classList.add("hidden");$("result").classList.remove("hidden");
+ const ranks=[[600,"🏆","伝説の名探偵"],[450,"🕵️","一流の探偵"],["250","🔍","駆け出し探偵"],[0,"🌱","探偵見習い"]];
+ const r=ranks.find(x=>score>=x[0]);
+ $("rankEmoji").textContent=r[1];$("rankTitle").textContent=r[2];
+ $("resultText").innerHTML="正解 <b>"+correctCount+" / "+CASES.length+" 事件</b><br>最終スコア <b>"+score+" 点</b>（満点800点）<br>少ない調査で当てるほど高得点。次は手がかり2つで挑戦してみよう。";
+ window.scrollTo(0,0);
+}
+$("startBtn").onclick=start;$("restartBtn").onclick=start;
+</script></body></html>

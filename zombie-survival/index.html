@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Zombie Night Survival</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(#020617,#14532d 70%,#052e16);color:#ecfdf5;min-height:100vh;text-align:center;padding:14px}
+h1{margin:4px 0 0;font-size:clamp(28px,8vw,50px);color:#a3e635;text-shadow:0 3px 0 #000}.sub{font-weight:700;opacity:.9;margin:2px 0 10px}
+.moon{font-size:54px}.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.pill{background:#0009;border:1px solid #a3e63566;padding:9px 13px;border-radius:999px;font-weight:900}
+.card{max-width:560px;margin:14px auto;background:#0f172acc;border:1px solid #a3e63555;border-radius:20px;padding:16px}
+#story{font-size:clamp(18px,5vw,23px);line-height:1.5;min-height:96px}
+.choices{display:grid;gap:10px;max-width:560px;margin:12px auto}
+.choices button{border:0;border-radius:16px;padding:16px;font-size:18px;font-weight:900;text-align:left;background:#ecfccb;color:#1a2e05;cursor:pointer;box-shadow:0 4px 0 #365314}.choices button:active{transform:translateY(3px)}
+.choices small{display:block;font-weight:600;opacity:.75;margin-top:2px}
+.btn{background:#a3e635;color:#1a2e05;border:0;padding:14px 28px;border-radius:999px;font-size:19px;font-weight:900;cursor:pointer}
+.hpbar{height:14px;background:#334155;border-radius:99px;overflow:hidden;max-width:560px;margin:10px auto}#hpfill{height:100%;background:#ef4444;width:100%;transition:width .3s}
+</style></head><body>
+<div class="moon">🌕</div><h1>Zombie Night Survival</h1><p class="sub">Supervivencia zombi — Survive as many nights as you can!</p>
+<div class="bar"><span class="pill">🌙 Night <span id="day">1</span></span><span class="pill">❤️ HP <span id="hp">100</span></span><span class="pill">🔫 Ammo <span id="ammo">6</span></span><span class="pill">🍞 Food <span id="food">3</span></span><span class="pill">🏆 Best <span id="best">0</span></span></div>
+<div class="hpbar"><div id="hpfill"></div></div>
+<div class="card"><div id="story"></div></div>
+<div class="choices" id="choices"></div>
+<button class="btn" id="restart">↻ Restart / Reiniciar</button>
+<script>
+var day,hp,ammo,food,alive,best=+localStorage.getItem('zombieBest')||0;
+var scenes=['🧟 Shadows move between the ruined houses. Something groans in the dark...','🏚️ Rain hammers your shelter. Hungry eyes watch from the street.','🌫️ Thick fog. You hear slow footsteps circling your door.','🐺 A dog barks far away — then silence. The horde is near.','🔦 Your flashlight flickers. Shapes shuffle past the window.'];
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function render(){document.getElementById('day').textContent=day;document.getElementById('hp').textContent=Math.max(0,hp);document.getElementById('ammo').textContent=ammo;document.getElementById('food').textContent=food;document.getElementById('best').textContent=best;document.getElementById('hpfill').style.width=Math.max(0,hp)+'%'}
+function choices(list){var c=document.getElementById('choices');c.innerHTML='';list.forEach(function(x){var b=document.createElement('button');b.innerHTML=x[0]+'<small>'+x[1]+'</small>';b.onclick=x[2];c.appendChild(b)})}
+function night(text){render();document.getElementById('story').textContent=text||scenes[Math.floor(Math.random()*scenes.length)];
+choices([
+['🔎 Search for supplies','Buscar suministros — find food/ammo, but risk injury',function(){var f=rnd(0,3),a=rnd(0,4),hurt=Math.random()<.45?rnd(5,20):0;food+=f;ammo+=a;hp-=hurt;endNight('You found 🍞+'+f+' 🔫+'+a+(hurt?'. A zombie scratched you! ❤️-'+hurt:'. Clean escape!'))}],
+['🪵 Barricade & rest','Descansar — heal, eat 1 food if you have it',function(){var heal=rnd(10,25);hp=Math.min(100,hp+heal);var ate=food>0;if(ate)food--;else hp-=12;endNight('You rested behind strong boards. ❤️+'+heal+(ate?', ate 1 food.':', but hunger hurt you ❤️-12.'))}],
+['🔫 Fight the horde','Luchar — use ammo, maybe find loot',function(){if(ammo>=2){ammo-=2;var loot=rnd(1,3);food+=loot;var hurt=Math.random()<.3?rnd(5,15):0;hp-=hurt;endNight('Bang! Bang! You cleared the street and looted 🍞+'+loot+(hurt?'. Bitten in the fight ❤️-'+hurt:'!'))}else{var hurt2=rnd(15,30);hp-=hurt2;endNight('Not enough ammo! You fought with a bat and got hurt ❤️-'+hurt2)}}],
+['🏃 Run to a new shelter','Huir — escape danger, lose supplies',function(){var lost=Math.min(food,rnd(0,2));food-=lost;var hurt=Math.random()<.25?rnd(5,12):0;hp-=hurt;endNight('You slipped away to a safer house. Lost 🍞'+lost+(hurt?', tripped in the dark ❤️-'+hurt:', untouched!'))}]
+])}
+function endNight(text){if(hp<=0){alive=false;hp=0;render();var survived=day-1;if(survived>best){best=survived;localStorage.setItem('zombieBest',best);render()}
+document.getElementById('story').textContent=text+' 💀 You did not survive Night '+day+'. You survived '+survived+' night(s). ¡Fin del juego! Tap Restart.';
+document.getElementById('choices').innerHTML='';return}
+day++;render();document.getElementById('story').textContent=text+' ✅ You survived! Night '+day+' begins...';
+choices([['🌙 Continue to Night '+day,'Continuar',function(){night()}]])}
+function start(){day=1;hp=100;ammo=6;food=3;alive=true;night('Night 1. The city fell silent days ago. Choose wisely — every night is a gamble.')}
+document.getElementById('restart').onclick=start;start();
+</script></body></html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>占い師シミュレーター | Fortune Teller Simulator</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:radial-gradient(900px 500px at 50% -10%,#6d28d9,#1e1b4b 60%,#0f0a2e);color:#ede9fe;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 36px}
+header{text-align:center;padding:10px 0 4px}.emoji{font-size:56px;line-height:1}
+h1{margin:6px 0 2px;font-size:30px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.sub{opacity:.9;font-size:13px}.enbtn{margin-top:8px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 14px;font-size:13px}
+.card{background:rgba(255,255,255,.97);color:#2e1065;border-radius:20px;padding:16px;margin-top:14px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.stat{background:#ede9fe;border-radius:14px;padding:10px 2px}.stat b{display:block;font-size:17px}.stat span{font-size:11px;color:#6d28d9}
+.bar{height:12px;background:#ddd6fe;border-radius:99px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#a78bfa,#ec4899);transition:width.4s}
+h2{font-size:17px;margin:16px 0 8px}
+.client{background:#faf5ff;border:2px dashed #c4b5fd;border-radius:14px;padding:12px;font-size:15px;line-height:1.7}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tarot{border:2px solid #c4b5fd;background:linear-gradient(170deg,#312e81,#6d28d9);color:#fff;border-radius:16px;padding:18px 4px 14px;font-size:15px;font-weight:800;min-height:118px}
+.tarot.ic{font-size:38px;display:block;margin-bottom:6px}
+.tarot small{display:block;font-weight:400;font-size:11px;opacity:.85;margin-top:4px;line-height:1.4}
+.tarot.sel{border-color:#f59e0b;box-shadow:0 0 0 3px #fde68a;transform:translateY(-4px)}
+button{font:inherit;cursor:pointer}
+.opt{display:block;width:100%;text-align:left;border:2px solid #ddd6fe;background:#fff;border-radius:14px;padding:13px 14px;font-weight:700;color:#2e1065;font-size:15px;margin-top:8px;line-height:1.5}
+.opt:active{background:#f5f3ff}
+.big{width:100%;margin-top:18px;border:0;border-radius:16px;padding:17px;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(90deg,#7c3aed,#db2777);box-shadow:0 6px 0 #4c1d95}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #4c1d95}
+.big:disabled{opacity:.45}
+.log{font-size:14px;line-height:1.7;white-space:pre-line}.result{text-align:center}.rank{font-size:72px;font-weight:900;color:#7c3aed;line-height:1}
+footer{text-align:center;font-size:11px;opacity:.8;margin-top:16px;line-height:1.7}
+</style></head><body><div class="wrap">
+<header><div class="emoji">🔮</div><h1>占い師シミュレーター</h1>
+<div class="sub" id="sub">相談者に寄り添って、評判と常連さんを増やそう</div>
+<button class="enbtn" id="enBtn">EN / 日本語</button></header>
+
+<div class="card">
+<div class="stats">
+<div class="stat"><span>相談者</span><b id="day">1 / 12人</b></div>
+<div class="stat"><span>収入</span><b id="money">¥0</b></div>
+<div class="stat"><span>評判</span><b id="rep">★ 20</b></div>
+<div class="stat"><span>常連さん</span><b id="regulars">0人</b></div>
+</div>
+<div class="bar"><i id="prog" style="width:0%"></i></div>
+<div id="play">
+<h2>🚪 今日の相談者</h2><div class="client" id="client"></div>
+<h2>🃏 カードを1枚引いてください</h2><div class="cards" id="cards"></div>
+<div id="adviceArea" style="display:none">
+<h2>💬 どんな言葉をかける？</h2><div id="advices"></div>
+</div>
+<button class="big" id="nextBtn" style="display:none">次の相談者を迎える →</button>
+</div>
+<div id="result" class="result" style="display:none"></div>
+<h2>📒 鑑定メモ</h2><div class="log" id="log">小さな占いの館を開きました。カードを引いて、相談者に合った言葉を選ぼう。</div>
+</div>
+<footer>※ 本ゲームはエンターテインメントです。占いの結果は未来を断定するものではなく、<br>大切な判断はご自身の状況や専門家の意見を踏まえて行ってください。<br>登場人物はすべて成人です。</footer>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const CARDS=[
+{ic:"☀️",name:"太陽",word:"前向きな兆し"},
+{ic:"🌙",name:"月",word:"迷いと直感"},
+{ic:"⭐",name:"星",word:"希望の光"},
+{ic:"🌱",name:"芽吹き",word:"小さな一歩"},
+{ic:"🗝️",name:"鍵",word:"選択の時"},
+{ic:"🌊",name:"波",word:"流れに乗る"},
+{ic:"🕯️",name:"灯火",word:"心を整える"},
+{ic:"🦋",name:"蝶",word:"変化の予感"},
+{ic:"🏔️",name:"山",word:"積み重ね"}];
+// need: 相談者が本当に求めているもの（action=具体策 / empathy=共感 / courage=背中押し）
+const CLIENTS=[
+{who:"32歳・会社員",worry:"転職するか迷っています。条件は良いけど、今の職場にも愛着があって…",need:"courage"},
+{who:"45歳・自営業",worry:"お店の売上が伸び悩んでいて、不安で夜も眠れません。",need:"empathy"},
+{who:"28歳・公務員",worry:"資格試験の勉強が続かなくて。計画の立て方を知りたいです。",need:"action"},
+{who:"51歳・主婦",worry:"子育てが一段落して、自分の時間ができました。何を始めたらいいか分からなくて。",need:"courage"},
+{who:"39歳・エンジニア",worry:"仕事が忙しすぎて、趣味の時間が全然取れません。",need:"action"},
+{who:"26歳・販売員",worry:"将来のお金のことが心配で、漠然とした不安があります。",need:"empathy"},
+{who:"58歳・会社役員",worry:"定年後の暮らしをどう描けばいいのか、考えがまとまりません。",need:"action"},
+{who:"34歳・看護師",worry:"夜勤続きで生活リズムが崩れてしまって、気持ちも沈みがちです。",need:"empathy"},
+{who:"41歳・デザイナー",worry:"独立したい気持ちはあるのに、踏み出す勇気が出ません。",need:"courage"},
+{who:"29歳・教師",worry:"クラスの運営で悩んでいます。明日からの工夫がほしいです。",need:"action"},
+{who:"47歳・農家",worry:"天候に左右される仕事で、先の見通しが立たず落ち着きません。",need:"empathy"},
+{who:"36歳・料理人",worry:"自分の店を持つ夢があります。でも失敗が怖くて…",need:"courage"},
+{who:"30歳・事務職",worry:"引っ越しを考えていますが、決め手がなくて先延ばしになっています。",need:"courage"},
+{who:"54歳・職人",worry:"後継者の育て方に悩んでいます。どう伝えればいいのか。",need:"action"}];
+const ADVICE={
+action:["「まずは小さく試せる一歩を、一緒に書き出してみましょう」","「期限を決めて、やることを3つに絞るのがおすすめです」"],
+empathy:["「不安になるのは、それだけ真剣に向き合っている証拠ですよ」","「まずは深呼吸。あなたのペースで大丈夫です」"],
+courage:["「カードは前向きな兆し。あなたの直感を信じてみては？」","「迷うのは、本気で選びたいから。背中を押しますよ」"]};
+const TOTAL=12;
+let idx,money,rep,regulars,queue,current,chosenCard,en=false,answered;
+function fmt(n){return "¥"+Math.round(n).toLocaleString("ja-JP");}
+function shuffle(a){return a.slice().sort(()=>Math.random()-0.5);}
+function render(){
+$("day").textContent=Math.min(idx+1,TOTAL)+" / "+TOTAL+"人";
+$("money").textContent=fmt(money);$("rep").textContent="★ "+Math.round(rep);
+$("regulars").textContent=regulars+"人";
+$("prog").style.width=(idx/TOTAL*100)+"%";
+}
+function nextClient(){
+current=queue[idx];chosenCard=null;answered=false;
+$("client").innerHTML="<b>"+current.who+"</b><br>「"+current.worry+"」";
+const hand=shuffle(CARDS).slice(0,3);
+$("cards").innerHTML=hand.map((c,i)=>'<button class="tarot" data-i="'+i+'"><span class="ic">'+c.ic+'</span>'+c.name+'<small>'+c.word+'</small></button>').join("");
+document.querySelectorAll(".tarot").forEach((b,i)=>b.onclick=()=>{
+if(answered)return;
+chosenCard=hand[i];
+document.querySelectorAll(".tarot").forEach(x=>x.classList.remove("sel"));
+b.classList.add("sel");showAdvice();
+});
+$("adviceArea").style.display="none";$("nextBtn").style.display="none";
+render();
+}
+function showAdvice(){
+const opts=shuffle(["action","empathy","courage"].map(k=>({k,text:ADVICE[k][Math.floor(Math.random()*ADVICE[k].length)]})));
+$("advices").innerHTML=opts.map((o,i)=>'<button class="opt" data-k="'+o.k+'">'+o.text+'</button>').join("");
+$("adviceArea").style.display="";
+document.querySelectorAll("#advices.opt").forEach(b=>b.onclick=()=>answer(b.dataset.k));
+}
+function answer(kind){
+if(answered||!chosenCard)return;answered=true;
+const fee=2000+Math.round(rep)*60; // 評判で鑑定料アップ
+let repDelta,msg,regular=false;
+if(kind===current.need){repDelta=8;regular=Math.random()<0.75;
+msg="✨ 「心が軽くなりました！」と笑顔で帰っていった。";}
+else{repDelta=2;msg="🙂 「ありがとうございました」と穏やかに帰っていった。";}
+if(regular)regulars++;
+rep=Math.max(0,Math.min(100,rep+repDelta));money+=fee;
+const line=""+current.who+"／引いたカード「"+chosenCard.name+"」\n"+msg+"\n鑑定料 "+fmt(fee)+"／評判 +"+repDelta+(regular?"／常連さん +1 🎉":"");
+$("log").textContent=line+"\n\n"+$("log").textContent;
+$("adviceArea").style.display="none";
+idx++;render();
+if(idx>=TOTAL){finish();}else{$("nextBtn").style.display="";}
+}
+function finish(){
+$("play").style.display="none";$("prog").style.width="100%";
+$("day").textContent=TOTAL+" / "+TOTAL+"人";render();
+const score=Math.round(money/100+rep*10+regulars*150);
+let rank,msg;
+if(rep>=85&&regulars>=6){rank="S";msg="🏆 街で評判の占いの館！予約が絶えない人気店だ。";}
+else if(rep>=65){rank="A";msg="🎉 口コミで広がる人気占い師。常連さんも増えた！";}
+else if(rep>=45){rank="B";msg="🔮 まずまずの評判。言葉の選び方でさらに伸びそう。";}
+else{rank="C";msg="相談者の気持ちを読み取る練習を続けよう。";}
+$("result").style.display="";
+$("result").innerHTML='<div class="rank">'+rank+'</div><p><b>'+msg+'</b></p>'+
+'<p>収入 '+fmt(money)+'／評判 ★'+Math.round(rep)+'／常連さん '+regulars+'人<br>スコア <b>'+score.toLocaleString()+'</b> 点</p>'+
+'<button class="big" onclick="reset()">🔁 もう一度占う</button>';
+}
+function reset(){
+idx=0;money=0;rep=20;regulars=0;queue=shuffle(CLIENTS).slice(0,TOTAL);
+$("play").style.display="";$("result").style.display="none";
+$("log").textContent="小さな占いの館を開きました。カードを引いて、相談者に合った言葉を選ぼう。";
+nextClient();
+}
+$("nextBtn").onclick=nextClient;
+$("enBtn").onclick=()=>{en=!en;$("sub").textContent=en?"Listen to clients, grow your reputation and regulars.":"相談者に寄り添って、評判と常連さんを増やそう";};
+reset();
+</script></body></html>

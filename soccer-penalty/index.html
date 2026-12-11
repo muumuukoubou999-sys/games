@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Penalty Shootout!</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(#38bdf8,#22c55e 55%,#15803d);color:#fff;min-height:100vh;text-align:center;padding:14px}
+h1{margin:4px 0 0;font-size:clamp(30px,8vw,52px);text-shadow:0 3px 0 #166534}.sub{opacity:.95;margin:2px 0 10px;font-weight:700}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.pill{background:#0008;padding:8px 14px;border-radius:999px;font-weight:800}
+.goal{position:relative;max-width:560px;height:min(58vw,330px);margin:16px auto;background:repeating-linear-gradient(0deg,#ffffff22 0 2px,transparent 2px 28px),repeating-linear-gradient(90deg,#ffffff22 0 2px,transparent 2px 28px),#bbf7d0;border:8px solid #fff;border-bottom:none;border-radius:8px 8px 0 0;overflow:hidden}
+.zones{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr}
+.zones button{background:transparent;border:1px dashed #ffffff55;color:#14532d;font-size:26px;font-weight:900;cursor:pointer}.zones button:active{background:#fde04788}
+#keeper{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:76px;transition:all .35s;pointer-events:none;filter:drop-shadow(0 4px 3px #0006)}
+#ball{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:42px;transition:all .35s;pointer-events:none}
+#msg{font-size:clamp(20px,5vw,30px);font-weight:900;min-height:38px;text-shadow:0 2px 0 #0006}
+.dots{font-size:24px;letter-spacing:4px}.btn{background:#facc15;color:#713f12;border:0;padding:14px 28px;border-radius:999px;font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #a16207}.btn:active{transform:translateY(3px)}
+small{display:block;margin-top:10px;opacity:.9}
+</style></head><body>
+<h1>⚽ Penalty Shootout!</h1><p class="sub">¡Tanda de penales! Tap a corner to shoot.</p>
+<div class="bar"><span class="pill">Round <span id="round">1</span>/5</span><span class="pill">Goals: <span id="score">0</span></span><span class="pill">Best: <span id="best">0</span></span></div>
+<div class="goal"><div class="zones" id="zones"></div><div id="keeper">🧤</div><div id="ball">⚽</div></div>
+<div class="dots" id="dots">○○○○○</div><div id="msg">Pick your spot!</div>
+<button class="btn" id="restart">↻ Restart / Reiniciar</button>
+<small>Corners are harder for the keeper — but you might miss!</small>
+<script>
+var round=1,score=0,results=[],busy=false,best=+localStorage.getItem('penaltyBest')||0;
+var names=['Top Left','Top Center','Top Right','Bottom Left','Bottom Center','Bottom Right'];
+var pos=[[18,22],[50,22],[82,22],[18,72],[50,72],[82,72]];
+var zones=document.getElementById('zones');
+for(var i=0;i<6;i++){(function(i){var b=document.createElement('button');b.textContent='◎';b.setAttribute('aria-label',names[i]);b.onclick=function(){shoot(i)};zones.appendChild(b)})(i)}
+function render(){document.getElementById('round').textContent=Math.min(round,5);document.getElementById('score').textContent=score;document.getElementById('best').textContent=best;
+var d='';for(var i=0;i<5;i++)d+=results[i]===undefined?'○':results[i]?'●':'✕';document.getElementById('dots').textContent=d}
+function shoot(i){if(busy||round>5)return;busy=true;
+var keeperPick=Math.floor(Math.random()*6);
+var corner=(i===0||i===2||i===3||i===5);
+var miss=corner&&Math.random()<0.12;
+var saved=!miss&&(keeperPick===i||(!corner&&Math.random()<0.25));
+var k=document.getElementById('keeper'),ball=document.getElementById('ball');
+k.style.left=pos[keeperPick][0]+'%';k.style.top=pos[keeperPick][1]+'%';
+ball.style.left=(miss?(i%3===0?2:98):pos[i][0])+'%';ball.style.bottom='auto';ball.style.top=pos[i][1]+'%';ball.style.transform='translate(-50%,-50%) scale(.7)';
+var goal=!miss&&!saved;if(goal)score++;results.push(goal);
+document.getElementById('msg').textContent=miss?'😱 Wide! ¡Fuera!':saved?'🧤 Saved! ¡Parada!':'🎉 GOAL! ¡GOOOL!';
+round++;render();
+setTimeout(function(){busy=false;k.style.left='50%';k.style.top='42%';ball.style.left='50%';ball.style.top='auto';ball.style.bottom='8px';ball.style.transform='translateX(-50%)';
+if(round>5){if(score>best){best=score;localStorage.setItem('penaltyBest',best)}
+document.getElementById('msg').textContent=(score===5?'🏆 Perfect! 5/5 — Champion!':score>=3?'⭐ Great! '+score+'/5 goals!':'💪 '+score+'/5 — Try again!')+' Tap Restart.';
+render()}else document.getElementById('msg').textContent='Round '+round+': pick your spot!'},1100)}
+document.getElementById('restart').onclick=function(){round=1;score=0;results=[];busy=false;document.getElementById('msg').textContent='Pick your spot!';render()};
+render();
+</script></body></html>

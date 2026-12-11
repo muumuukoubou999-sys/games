@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Racing Reflex — Reflejos de carreras</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#14142b,#2b2b52 60%,#3d3d6e);color:#fff;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:14px 12px 28px}h1{margin:4px 0 0;font-size:34px;text-align:center;text-shadow:0 3px 0 #c2183f,0 6px 16px #0008}
+.sub{text-align:center;opacity:.9;font-weight:600;margin:2px 0 10px}
+.tabs{display:flex;gap:8px}.tab{flex:1;border:0;border-radius:14px;padding:12px 4px;font-size:16px;font-weight:900;background:#ffffff22;color:#fff;cursor:pointer}.tab.sel{background:#e63950;box-shadow:0 4px 0 #9c1630}
+.hud{display:flex;gap:8px;margin:10px 0}.card{flex:1;background:#ffffff18;border:1px solid #ffffff33;border-radius:14px;padding:8px 4px;text-align:center}.card b{display:block;font-size:20px}.card span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.8}
+#light{border-radius:20px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;text-align:center;padding:20px;transition:background .08s;background:#333}
+#light .lamp{font-size:76px;line-height:1}#light h2{font-size:30px;margin:10px 0 4px}#light p{margin:0;opacity:.92;font-weight:650}
+#light.wait{background:linear-gradient(180deg,#8f1028,#c2183f)}#light.go{background:linear-gradient(180deg,#0d9b4a,#19c463)}#light.idle{background:linear-gradient(180deg,#2e3a67,#43539a)}
+canvas{display:block;width:100%;max-width:360px;margin:0 auto;border-radius:18px;background:#222;box-shadow:0 8px 24px #0008;touch-action:none}
+.controls{display:flex;gap:10px;max-width:360px;margin:10px auto 0}.ctl{flex:1;border:0;border-radius:16px;padding:16px;font-size:24px;font-weight:950;background:#fff;color:#222;cursor:pointer;box-shadow:0 5px 0 #999}.ctl:active{transform:translateY(3px);box-shadow:0 2px 0 #999}
+.big{width:100%;border:0;border-radius:16px;padding:15px;font-size:18px;font-weight:900;background:#ffb703;color:#3a2600;box-shadow:0 5px 0 #b97a08;cursor:pointer;margin-top:12px}
+.how{font-size:13px;background:#ffffff18;border-radius:12px;padding:10px 12px;line-height:1.5}
+.hidden{display:none}.msg{text-align:center;font-weight:750;min-height:24px;margin-top:10px}
+</style></head><body><div class="wrap">
+<h1>🏎️ Racing Reflex</h1><div class="sub">Reflejos de carreras · Reaction + Lane Dodge</div>
+<div class="tabs">
+<button class="tab sel" id="tabA">🚦 Reaction<br><small>Reacción</small></button>
+<button class="tab" id="tabB">🛣️ Lane Dodge<br><small>Esquiva</small></button>
+</div>
+
+<section id="paneA">
+<div class="hud">
+<div class="card"><b id="round">0 / 5</b><span>Round</span></div>
+<div class="card"><b id="best">—</b><span>Best · Mejor</span></div>
+<div class="card"><b id="avg">—</b><span>Average</span></div>
+<div class="card"><b id="last">—</b><span>Last</span></div>
+</div>
+<div id="light" class="idle"><div class="lamp">🚦</div><h2>Tap to start</h2><p>Wait for GREEN, then tap as fast as you can!<br>Espera el verde… ¡y toca rápido!</p></div>
+<div class="msg" id="msgA">5 rounds. Under 250 ms is pro level.</div>
+<button class="big" id="restartA">↻ Restart Reaction · Reiniciar</button>
+</section>
+
+<section id="paneB" class="hidden">
+<div class="hud">
+<div class="card"><b id="score">0</b><span>Score · Puntos</span></div>
+<div class="card"><b id="bestScore">0</b><span>Best score</span></div>
+<div class="card"><b id="speed">1x</b><span>Speed</span></div>
+</div>
+<canvas id="cv" width="360" height="440"></canvas>
+<div class="controls"><button class="ctl" id="left">◀</button><button class="ctl" id="right">▶</button></div>
+<div class="msg" id="msgB">Tap ▶ Start, then steer with ◀ ▶, arrow keys, or swipe.</div>
+<button class="big" id="startB">▶ Start Dodge · Empezar</button>
+</section>
+
+<p class="how"><b>How to play:</b> Reaction — don't tap on red or the round restarts. Lane Dodge — pass traffic cones and rival cars; speed rises the longer you survive. One crash ends the run.<br><i>No toques en rojo. Esquiva los coches y sobrevive.</i></p>
+</div>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+// ---------- tabs ----------
+function show(b){
+ $("paneA").classList.toggle("hidden",b);$("paneB").classList.toggle("hidden",!b);
+ $("tabA").classList.toggle("sel",!b);$("tabB").classList.toggle("sel",b);
+ if(!b)stopDodge();
+}
+$("tabA").onclick=function(){show(false)};$("tabB").onclick=function(){show(true);drawDodge()};
+// ---------- reaction ----------
+var state="idle",timer=null,goAt=0,times=[],best=null;
+function setLight(cls,lamp,title,sub){
+ var L=$("light");L.className=cls;
+ L.innerHTML='<div class="lamp">'+lamp+"</div><h2>"+title+"</h2><p>"+sub+"</p>";
+}
+function hudA(){
+ $("round").textContent=times.length+" / 5";
+ $("best").textContent=best===null?"—":best+" ms";
+ $("avg").textContent=times.length?Math.round(times.reduce(function(a,b){return a+b},0)/times.length)+" ms":"—";
+ $("last").textContent=times.length?times[times.length-1]+" ms":"—";
+}
+function arm(){
+ state="wait";
+ setLight("wait","🔴","Wait for green…","Espera… no toques todavía");
+ timer=setTimeout(function(){
+  state="go";goAt=performance.now();
+  setLight("go","🟢","GO! TAP!","¡AHORA! ¡Toca!");
+ },900+Math.random()*2600);
+}
+function resetA(){
+ clearTimeout(timer);state="idle";times=[];best=null;hudA();
+ setLight("idle","🚦","Tap to start","Wait for GREEN, then tap as fast as you can!<br>Espera el verde… ¡y toca rápido!");
+ $("msgA").textContent="5 rounds. Under 250 ms is pro level.";
+}
+$("light").addEventListener("pointerdown",function(e){
+ e.preventDefault();
+ if(state==="idle"||state==="done"){if(state==="done"){times=[];best=null;hudA();}arm();return;}
+ if(state==="wait"){
+  clearTimeout(timer);state="idle";
+  setLight("idle","⚠️","Too soon!","¡Demasiado pronto! Tap to try this round again.");
+  $("msgA").textContent="False start — no time recorded.";return;}
+ if(state==="go"){
+  var ms=Math.round(performance.now()-goAt);times.push(ms);
+  if(best===null||ms<best)best=ms;hudA();
+  if(times.length>=5){
+   state="done";
+   var avg=Math.round(times.reduce(function(a,b){return a+b},0)/times.length);
+   var rank=avg<220?"🏆 Lightning reflexes!":avg<280?"🥇 Pro racer!":avg<350?"🥈 Sharp!":avg<450?"🥉 Warming up!":"🐢 Keep practicing!";
+   setLight("idle","🏁",avg+" ms average",rank+"<br>Best "+best+" ms · Tap to play again");
+   $("msgA").textContent="Result: average "+avg+" ms, best "+best+" ms. "+rank;
+  }else{
+   state="idle";
+   setLight("idle","⚡",ms+" ms",(ms<250?"Super fast! ":"")+"Tap for round "+(times.length+1)+" of 5");
+   $("msgA").textContent="Round "+times.length+" done: "+ms+" ms.";
+  }
+ }
+});
+$("restartA").onclick=resetA;
+// ---------- lane dodge ----------
+var cv=$("cv"),ctx=cv.getContext("2d");
+var lane=1,obs=[],playing=false,raf=null,score=0,bestScore=0,frame=0,spawnAt=0,roadOff=0;
+function laneX(l){return 60+l*120}
+function drawDodge(){
+ ctx.fillStyle="#2b2b33";ctx.fillRect(0,0,360,440);
+ ctx.fillStyle="#3f9e4d";ctx.fillRect(0,0,18,440);ctx.fillRect(342,0,18,440);
+ ctx.fillStyle="#e63950";for(var y=-40;y<440;y+=40){ctx.fillRect(18,y+roadOff%40,8,20);ctx.fillRect(334,y+roadOff%40,8,20);}
+ ctx.fillStyle="#ffffffcc";
+ [120,240].forEach(function(x){for(var y2=-60;y2<440;y2+=60)ctx.fillRect(x-3,y2+roadOff%60,6,34);});
+ obs.forEach(function(o){
+  ctx.font="44px serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(o.kind,laneX(o.lane),o.y);
+ });
+ ctx.font="56px serif";ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.fillText("🏎️",laneX(lane),392);
+ if(!playing&&score===0){ctx.fillStyle="#ffffffdd";ctx.font="bold 24px system-ui";ctx.fillText("LANE DODGE",180,200);}
+}
+function loop(){
+ if(!playing)return;
+ frame++;roadOff+=4+score/60;
+ var spd=4+score/45;
+ if(frame>=spawnAt){
+  obs.push({lane:Math.floor(Math.random()*3),y:-40,kind:Math.random()<0.35?"🚧":"🚙"});
+  spawnAt=frame+Math.max(34,72-score/6);
+ }
+ var crashed=false;
+ obs.forEach(function(o){
+  o.y+=spd;
+  if(o.lane===lane&&Math.abs(o.y-392)<52)crashed=true;
+  if(!o.passed&&o.y>440){o.passed=true;score+=10;}
+ });
+ obs=obs.filter(function(o){return o.y<500});
+ if(frame%6===0)score+=1;
+ $("score").textContent=score;
+ $("speed").textContent=(1+score/300).toFixed(1)+"x";
+ drawDodge();
+ if(crashed){endDodge();return;}
+ raf=requestAnimationFrame(loop);
+}
+function startDodge(){
+ lane=1;obs=[];score=0;frame=0;spawnAt=30;playing=true;
+ $("score").textContent="0";$("msgB").textContent="Go! Dodge everything!";
+ $("startB").textContent="↻ Restart Dodge · Reiniciar";
+ cancelAnimationFrame(raf);loop();
+}
+function stopDodge(){playing=false;cancelAnimationFrame(raf);}
+function endDodge(){
+ playing=false;cancelAnimationFrame(raf);
+ if(score>bestScore)bestScore=score;
+ $("bestScore").textContent=bestScore;
+ drawDodge();
+ ctx.fillStyle="#000a";ctx.fillRect(0,150,360,140);
+ ctx.fillStyle="#fff";ctx.font="bold 34px system-ui";ctx.textAlign="center";
+ ctx.fillText("💥 CRASH!",180,205);
+ ctx.font="bold 22px system-ui";ctx.fillText("Score "+score+" · Best "+bestScore,180,245);
+ $("msgB").textContent="Crash! Score "+score+" (best "+bestScore+"). Tap Restart to try again.";
+ $("startB").textContent="▶ Play Again · Jugar otra vez";
+}
+function move(d){lane=Math.max(0,Math.min(2,lane+d));if(!playing)drawDodge();}
+$("left").onclick=function(){move(-1)};$("right").onclick=function(){move(1)};
+$("startB").onclick=startDodge;
+document.addEventListener("keydown",function(e){
+ if(e.key==="ArrowLeft")move(-1);if(e.key==="ArrowRight")move(1);
+});
+var touchX=null;
+cv.addEventListener("pointerdown",function(e){touchX=e.clientX;});
+cv.addEventListener("pointerup",function(e){
+ if(touchX===null)return;var dx=e.clientX-touchX;
+ if(Math.abs(dx)>24)move(dx>0?1:-1);
+ else move(e.offsetX<180?-1:1);
+ touchX=null;
+});
+hudA();drawDodge();
+</script></body></html>

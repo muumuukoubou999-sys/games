@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ピクロス・ローグライク | Picross Roguelike</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;background:linear-gradient(160deg,#2b2350,#4a3577 60%,#7a4a8a);color:#fff;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:16px 14px 32px}
+h1{margin:6px 0 2px;font-size:29px;text-align:center}
+.sub{text-align:center;opacity:.8;font-size:13px;margin-bottom:14px}
+.card{background:rgba(255,255,255,.96);color:#33254d;border-radius:20px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.35);margin-bottom:12px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;font-weight:800;font-size:15px}
+.stats span{background:#efe7ff;border-radius:999px;padding:6px 12px}
+.board-wrap{display:flex;justify-content:center;padding:6px 0}
+table{border-collapse:separate;border-spacing:3px}
+td,th{width:52px;height:52px;text-align:center;vertical-align:middle;border-radius:9px}
+th.clue{background:#e7dcff;font-size:15px;line-height:1.25;padding:2px;color:#5a3d99;white-space:pre-line}
+th.corner{background:transparent}
+td.cell{background:#f3eefc;border:2px solid #d8c8f5;cursor:pointer;font-size:22px;touch-action:manipulation;user-select:none}
+td.cell.filled{background:#5a3d99;border-color:#5a3d99;color:#ffd75e}
+td.cell.marked{color:#b09cc9;background:#faf7ff}
+td.cell.wrong{background:#ffdde0;border-color:#ff8a94;color:#d93a4a}
+.msg{text-align:center;min-height:42px;font-weight:800}
+button{font:inherit;font-weight:800;border:0;border-radius:16px;padding:14px;min-height:54px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px)}button:disabled{opacity:.45}
+.row{display:flex;gap:10px}.row button{flex:1}
+.primary{background:#7a4fd0;color:#fff;box-shadow:0 5px 0 #5a35a5;font-size:17px}
+.mode{background:#efe7ff;color:#5a3d99;border:2px solid #c9b3f0}
+.mode.on{background:#5a3d99;color:#fff}
+.reward{display:block;width:100%;text-align:left;margin:10px 0;background:#fff7e0;border:2px solid #f0c078;color:#4a3410}
+.reward small{display:block;font-weight:400;opacity:.8;margin-top:3px}
+.hidden{display:none!important}
+.result{text-align:center}.result .big{font-size:42px;font-weight:900;margin:8px 0}
+.how{font-size:13px;line-height:1.7;opacity:.92}
+@media(max-width:380px){td,th{width:46px;height:46px}}
+</style></head><body><div class="wrap">
+<h1>🧩 ピクロス・ローグライク</h1><div class="sub">Picross Roguelike — solve, survive, descend!</div>
+
+<div class="card stats"><span>🗼 ステージ <b id="stage">1</b></span><span>❤️ HP <b id="hp">5</b></span><span>⏱️ <b id="time">0:00</b></span><span>🏆 <b id="score">0</b></span></div>
+
+<section id="play" class="card">
+<div class="board-wrap"><table id="board"></table></div>
+<div class="msg" id="msg">数字は、その行・列で連続して塗るマスの数だよ。</div>
+<div class="row"><button class="mode on" id="fillMode">⬛ 塗るモード</button><button class="mode" id="markMode">✕ メモモード</button></div>
+<div class="row" style="margin-top:10px"><button class="mode" id="hintBtn">💡 ヒント（残り<span id="hints">2</span>）</button></div>
+</section>
+
+<section id="reward" class="card hidden"><h2 style="text-align:center;margin:4px 0">🎉 ステージクリア！</h2>
+<p style="text-align:center" id="clearInfo"></p><p style="text-align:center;font-weight:800">ごほうびを1つ選ぼう</p><div id="rewards"></div></section>
+
+<section id="result" class="card result hidden"><div style="font-size:56px">💀</div><h2>ダンジョンで倒れた…</h2>
+<div class="big" id="finalScore"></div><p id="rank"></p><p id="finalStats"></p>
+<button class="primary" id="restartBtn" style="width:100%">🔁 もう一度挑戦</button></section>
+
+<div class="card how"><b>あそび方</b>：行・列の数字は「連続して塗るマスの数」。例「2 1」なら2マス塗って、1マス以上空けて、1マス塗る。間違えて塗るとHP-1！クリアごとにごほうびを選んで、どこまで進めるか挑戦しよう。</div>
+</div>
+<script>
+"use strict";
+// Hand-made 5x5 pictures (1 = fill). Later stages also mix in generated patterns.
+var PICTURES=[
+ {name:"ハート",rows:["01010","11111","11111","01110","00100"]},
+ {name:"星",rows:["00100","01110","11111","01110","10101"]},
+ {name:"ねこ",rows:["10001","11111","10101","11111","01110"]},
+ {name:"家",rows:["00100","01110","11111","10101","10101"]},
+ {name:"魚",rows:["00010","10111","11111","10111","00010"]},
+ {name:"花",rows:["01110","10101","01110","00100","01110"]},
+ {name:"剣",rows:["00011","00110","01100","10100","10001"]},
+ {name:"城",rows:["10101","11111","10101","11111","10001"]}
+];
+var s,timer=null;
+function $(id){return document.getElementById(id);}
+function clues(line){var out=[],run=0;for(var i=0;i<line.length;i++){if(line[i])run++;else if(run){out.push(run);run=0;}}if(run)out.push(run);return out.length?out:[0];}
+function randomPicture(stage){
+  var density=Math.min(0.35+stage*0.02,0.6),rows=[];
+  for(var r=0;r<5;r++){var row="";for(var c=0;c<5;c++)row+=Math.random()<density?"1":"0";rows.push(row);}
+  return{name:"なぞの絵",rows:rows};
+}
+function newGame(){
+  s={stage:1,hp:5,maxHp:5,score:0,hints:2,shield:0,time:0,mode:"fill",cleared:0,mistakes:0,used:[]};
+  $("result").classList.add("hidden");
+  clearInterval(timer);timer=setInterval(function(){s.time++;renderStats();},1000);
+  startStage();
+}
+function startStage(){
+  var pic;
+  if(s.stage<=PICTURES.length&&Math.random()<0.8){
+    var idx;do{idx=Math.floor(Math.random()*PICTURES.length);}while(s.used.indexOf(idx)>=0&&s.used.length<PICTURES.length);
+    s.used.push(idx);pic=PICTURES[idx];
+  }else pic=randomPicture(s.stage);
+  s.pic=pic;s.solution=pic.rows.map(function(r){return r.split("").map(Number);});
+  s.total=s.solution.flat().reduce(function(a,b){return a+b;},0);
+  if(s.total===0){startStage();return;}
+  s.found=0;s.state=Array.from({length:5},function(){return[0,0,0,0,0];}); //0 empty 1 filled 2 marked 3 wrong
+  s.stageTime=0;
+  $("reward").classList.add("hidden");$("play").classList.remove("hidden");
+  $("msg").textContent="ステージ"+s.stage+"：絵を完成させよう！間違えるとHP-1";
+  drawBoard();renderStats();
+}
+function drawBoard(){
+  var t=$("board");t.innerHTML="";
+  var colClues=[];for(var c=0;c<5;c++)colClues.push(clues(s.solution.map(function(r){return r[c];})));
+  var tr=document.createElement("tr");tr.innerHTML="<th class='corner'></th>";
+  colClues.forEach(function(cl){var th=document.createElement("th");th.className="clue";th.textContent=cl.join("\n");tr.appendChild(th);});
+  t.appendChild(tr);
+  for(var r=0;r<5;r++){
+    tr=document.createElement("tr");
+    var th=document.createElement("th");th.className="clue";th.textContent=clues(s.solution[r]).join(" ");tr.appendChild(th);
+    for(var c2=0;c2<5;c2++)(function(r,c){
+      var td=document.createElement("td");td.className="cell";td.dataset.r=r;td.dataset.c=c;
+      td.onclick=function(){tap(r,c,td);};
+      tr.appendChild(td);
+    })(r,c2);
+    t.appendChild(tr);
+  }
+}
+function cellEl(r,c){return document.querySelector("td[data-r='"+r+"'][data-c='"+c+"']");}
+function tap(r,c,td){
+  if(s.state[r][c]===1||s.state[r][c]===3)return;
+  if(s.mode==="mark"){
+    s.state[r][c]=s.state[r][c]===2?0:2;
+    td.className="cell"+(s.state[r][c]===2?" marked":"");td.textContent=s.state[r][c]===2?"✕":"";
+    return;
+  }
+  if(s.solution[r][c]===1){
+    s.state[r][c]=1;s.found++;s.score+=10;
+    td.className="cell filled";td.textContent="★";
+    $("msg").textContent="正解！あと "+(s.total-s.found)+" マス";
+    if(s.found>=s.total){stageClear();return;}
+  }else{
+    s.state[r][c]=3;s.mistakes++;
+    td.className="cell wrong";td.textContent="✕";
+    if(s.shield>0){s.shield--;$("msg").textContent="🛡️ シールドがミスを防いだ！（残り"+s.shield+"）";}
+    else{s.hp--;$("msg").textContent="💥 ミス！HP-1（残りHP "+s.hp+"）";}
+    if(s.hp<=0){gameOver();return;}
+  }
+  renderStats();
+}
+function stageClear(){
+  s.cleared++;
+  var bonus=50+s.hp*20;
+  s.score+=100+bonus;
+  clearInterval(timer);
+  $("play").classList.add("hidden");$("reward").classList.remove("hidden");
+  $("clearInfo").textContent="「"+s.pic.name+"」完成！スコア +"+(100+bonus)+"（HPボーナス込み）";
+  var rewards=[
+   {icon:"❤️",name:"HPを2回復",desc:"HP "+s.hp+" → "+Math.min(s.maxHp,s.hp+2),apply:function(){s.hp=Math.min(s.maxHp,s.hp+2);}},
+   {icon:"🛡️",name:"シールド +1",desc:"次のミス1回を無効化する",apply:function(){s.shield++;}},
+   {icon:"💡",name:"ヒント +2",desc:"正解マスを1つ教えてもらえる",apply:function(){s.hints+=2;}},
+   {icon:"💪",name:"最大HP +1＆全回復",desc:"タフになって深く潜れる",apply:function(){s.maxHp++;s.hp=s.maxHp;}}
+  ];
+  // offer 3 random distinct rewards
+  rewards.sort(function(){return Math.random()-0.5;});
+  var box=$("rewards");box.innerHTML="";
+  rewards.slice(0,3).forEach(function(rw){
+    var b=document.createElement("button");b.className="reward";
+    b.innerHTML=rw.icon+" <b>"+rw.name+"</b><small>"+rw.desc+"</small>";
+    b.onclick=function(){rw.apply();s.stage++;timer=setInterval(function(){s.time++;renderStats();},1000);startStage();};
+    box.appendChild(b);
+  });
+  renderStats();
+}
+function gameOver(){
+  clearInterval(timer);
+  $("play").classList.add("hidden");$("reward").classList.add("hidden");$("result").classList.remove("hidden");
+  $("finalScore").textContent="🏆 "+s.score;
+  $("rank").textContent=s.cleared>=6?"👑 ピクロスマスター！":s.cleared>=3?"🌟 すごい集中力！":"🌱 次はもっと進めるはず！";
+  $("finalStats").textContent="クリア "+s.cleared+"ステージ ／ ミス "+s.mistakes+"回 ／ 時間 "+fmt(s.time);
+  renderStats();
+}
+function fmt(sec){return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");}
+function renderStats(){$("stage").textContent=s.stage;$("hp").textContent=s.hp+(s.shield?" 🛡️"+s.shield:"");$("time").textContent=fmt(s.time);$("score").textContent=s.score;$("hints").textContent=s.hints;}
+function setMode(m){s.mode=m;$("fillMode").classList.toggle("on",m==="fill");$("markMode").classList.toggle("on",m==="mark");}
+$("fillMode").onclick=function(){setMode("fill");};
+$("markMode").onclick=function(){setMode("mark");};
+$("hintBtn").onclick=function(){
+  if(s.hints<=0){$("msg").textContent="ヒントはもうないよ…";return;}
+  var cands=[];
+  for(var r=0;r<5;r++)for(var c=0;c<5;c++)if(s.solution[r][c]===1&&s.state[r][c]!==1)cands.push([r,c]);
+  if(!cands.length)return;
+  s.hints--;var p=cands[Math.floor(Math.random()*cands.length)];
+  s.mode="fill";setMode("fill");tap(p[0],p[1],cellEl(p[0],p[1]));
+  if(s.found<s.total)$("msg").textContent="💡 ヒントで1マス開いた！あと "+(s.total-s.found)+" マス";
+  renderStats();
+};
+$("restartBtn").onclick=newGame;
+newGame();
+</script></body></html>

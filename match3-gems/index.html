@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Gem Match 3 — Combina 3 gemas</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(120% 90% at 50% 0%,#5b2a86,#2a1445 65%,#180b2e);color:#fff;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:14px 12px 28px}h1{margin:4px 0 0;font-size:34px;text-align:center;text-shadow:0 3px 0 #7b2d8b,0 6px 18px #0009}
+.sub{text-align:center;opacity:.92;font-weight:600;margin:2px 0 10px}
+.hud{display:flex;gap:8px;margin:10px 0}.card{flex:1;background:#ffffff1c;border:1px solid #ffffff33;border-radius:14px;padding:8px 4px;text-align:center}.card b{display:block;font-size:21px}.card span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.85}
+.bar{height:12px;background:#ffffff26;border-radius:20px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd166,#ef476f);width:0%;transition:width .3s}
+.board{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:#ffffff14;border:1px solid #ffffff2e;padding:8px;border-radius:20px;box-shadow:0 10px 30px #0007}
+.gem{aspect-ratio:1;border:0;border-radius:26%;font-size:clamp(22px,7vw,34px);cursor:pointer;color:#fff;text-shadow:0 2px 3px #0007;box-shadow:inset 0 -6px 0 #0003,inset 0 5px 0 #fff5,0 3px 6px #0006;transition:transform .12s;padding:0}
+.gem.sel{outline:4px solid #fff;transform:scale(1.12) rotate(-4deg);z-index:2}
+.gem.pop{animation:pop .25s}@keyframes pop{50%{transform:scale(1.35);filter:brightness(1.7)}}
+.g0{background:linear-gradient(145deg,#ff7b9c,#e63950)}.g1{background:linear-gradient(145deg,#ffd166,#f08c00)}
+.g2{background:linear-gradient(145deg,#8be04e,#2f9e44)}.g3{background:linear-gradient(145deg,#4cc9f0,#4361ee)}
+.g4{background:linear-gradient(145deg,#c77dff,#7b2d8b)}.g5{background:linear-gradient(145deg,#ffeef8,#f15bb5)}
+.msg{text-align:center;font-weight:750;min-height:26px;margin-top:12px}
+.big{width:100%;border:0;border-radius:16px;padding:15px;font-size:18px;font-weight:900;background:#ffd166;color:#4a2c00;box-shadow:0 5px 0 #b97a08;cursor:pointer;margin-top:10px}
+.how{font-size:13px;background:#ffffff16;border-radius:12px;padding:10px 12px;line-height:1.5}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modal.on{display:flex}
+.box{background:#fff;color:#2a1445;border-radius:22px;padding:24px;text-align:center;max-width:400px;width:100%}.box h2{margin:0;font-size:30px}
+.score{font-size:48px;font-weight:950;color:#7b2d8b;margin:8px}
+</style></head><body><div class="wrap">
+<h1>💎 Gem Match 3</h1><div class="sub">Combina 3 gemas · Swap · Match · Combo!</div>
+<div class="hud">
+<div class="card"><b id="score">0</b><span>Score · Puntos</span></div>
+<div class="card"><b id="moves">20</b><span>Moves · Mov.</span></div>
+<div class="card"><b id="best">0</b><span>Best · Mejor</span></div>
+<div class="card"><b id="combo">x1</b><span>Combo</span></div>
+</div>
+<div class="bar"><i id="prog"></i></div>
+<div class="board" id="board"></div>
+<div class="msg" id="msg">Tap a gem, then tap a neighbour to swap.</div>
+<button class="big" id="restart">↻ Restart · Reiniciar</button>
+<p class="how"><b>How to play:</b> Swap two neighbouring gems to line up 3 or more. Longer lines and chain combos score much more. You have 20 moves — reach 2,500 points for a gem-master win! A swap with no match bounces back for free.<br><i>Intercambia gemas vecinas y combina 3 o más. ¡20 movimientos!</i></p>
+</div>
+<div class="modal" id="modal"><div class="box"><h2 id="mtitle">🏆 Gem Master!</h2><div class="score" id="final"></div><p id="mtext"></p><button class="big" onclick="start()">▶ Play Again · Jugar otra vez</button></div></div>
+<script>
+"use strict";
+var N=7,TYPES=6,SYM=["♥","◆","●","▲","★","✿"];
+var board=[],sel=-1,score=0,moves=20,best=0,busy=false,over=false;
+var $=function(id){return document.getElementById(id)};
+function rnd(){return Math.floor(Math.random()*TYPES)}
+function idx(r,c){return r*N+c}
+function start(){
+ score=0;moves=20;sel=-1;busy=false;over=false;
+ $("modal").classList.remove("on");
+ do{board=[];for(var i=0;i<N*N;i++)board.push(rnd());}while(findMatches().length||!hasMove());
+ render();say("Tap a gem, then tap a neighbour to swap.");
+}
+function say(t){$("msg").textContent=t}
+function render(popSet){
+ $("score").textContent=score;$("moves").textContent=moves;$("best").textContent=best;
+ $("prog").style.width=Math.min(100,score/2500*100)+"%";
+ var h="";
+ board.forEach(function(v,i){
+  h+='<button class="gem g'+v+(i===sel?" sel":"")+(popSet&&popSet[i]?" pop":"")+'" data-i="'+i+'" aria-label="gem">'+SYM[v]+"</button>";
+ });
+ $("board").innerHTML=h;
+ Array.prototype.forEach.call(document.querySelectorAll(".gem"),function(b){
+  b.onclick=function(){tap(+b.getAttribute("data-i"));};});
+}
+function adjacent(a,b){
+ var ra=Math.floor(a/N),ca=a%N,rb=Math.floor(b/N),cb=b%N;
+ return Math.abs(ra-rb)+Math.abs(ca-cb)===1;
+}
+function swap(a,b){var t=board[a];board[a]=board[b];board[b]=t;}
+function findMatches(){
+ var hit={},r,c,v,len,start;
+ for(r=0;r<N;r++){c=0;while(c<N){v=board[idx(r,c)];start=c;
+  while(c<N&&board[idx(r,c)]===v)c++;len=c-start;
+  if(len>=3)for(var k=start;k<c;k++)hit[idx(r,k)]=len;}}
+ for(c=0;c<N;c++){r=0;while(r<N){v=board[idx(r,c)];start=r;
+  while(r<N&&board[idx(r,c)]===v)r++;len=r-start;
+  if(len>=3)for(var k2=start;k2<r;k2++)hit[idx(k2,c)]=len;}}
+ return Object.keys(hit).map(function(x){return +x});
+}
+function hasMove(){
+ for(var i=0;i<N*N;i++){
+  var r=Math.floor(i/N),c=i%N;
+  if(c+1<N){swap(i,i+1);var m=findMatches().length;swap(i,i+1);if(m)return true;}
+  if(r+1<N){swap(i,i+N);var m2=findMatches().length;swap(i,i+N);if(m2)return true;}
+ }
+ return false;
+}
+function tap(i){
+ if(busy||over)return;
+ if(sel===-1){sel=i;render();return;}
+ if(sel===i){sel=-1;render();return;}
+ if(!adjacent(sel,i)){sel=i;render();return;}
+ var a=sel;sel=-1;busy=true;
+ swap(a,i);render();
+ setTimeout(function(){
+  if(!findMatches().length){
+   swap(a,i);busy=false;render();say("No match — swap bounced back, no move used.");return;
+  }
+  moves--;resolve(1);
+ },160);
+}
+function resolve(chain){
+ var hits=findMatches();
+ if(!hits.length){
+  busy=false;$("combo").textContent="x1";
+  if(moves<=0){finish();return;}
+  if(!hasMove()){
+   do{for(var i=0;i<N*N;i++)board[i]=rnd();}while(findMatches().length||!hasMove());
+   say("No moves left on the board — gems shuffled free!");render();return;
+  }
+  render();return;
+ }
+ var pop={};hits.forEach(function(i){pop[i]=true});
+ var gained=hits.length*30*chain+(hits.length>3?(hits.length-3)*60*chain:0);
+ score+=gained;$("combo").textContent="x"+chain;
+ say((chain>1?"COMBO x"+chain+"! ":"")+"+"+gained+" points"+(hits.length>=5?" — huge match! 💎":""));
+ render(pop);
+ setTimeout(function(){
+  hits.forEach(function(i){board[i]=-1});
+  for(var c=0;c<N;c++){
+   var stack=[];
+   for(var r=N-1;r>=0;r--)if(board[idx(r,c)]!==-1)stack.push(board[idx(r,c)]);
+   for(var r2=N-1;r2>=0;r2--)board[idx(r2,c)]=stack.length?stack.shift():rnd();
+  }
+  render();
+  setTimeout(function(){resolve(chain+1)},180);
+ },300);
+}
+function finish(){
+ over=true;if(score>best)best=score;render();
+ var win=score>=2500;
+ $("mtitle").textContent=win?"🏆 Gem Master!":score>=1500?"🥇 Sparkling!":"💎 Time's up!";
+ $("final").textContent=score;
+ $("mtext").textContent=(win?"You reached 2,500 points! ¡Increíble!":
+  score>=1500?"So close to 2,500 — one more try! / ¡Casi!":
+  "Aim for longer lines and combos. / Busca combos.")+" Best: "+best;
+ $("modal").classList.add("on");
+}
+$("restart").onclick=start;
+start();
+</script></body></html>

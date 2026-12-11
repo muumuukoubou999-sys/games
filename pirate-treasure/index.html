@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pirate Treasure Hunt — Dig for Gold, Dodge the Traps!</title>
+<meta name="description" content="Dig on the treasure island grid, find gold and the captain's chest, but watch out for traps. Free mini game, no download.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#063a5e,#0a7ea4 55%,#f2c14e 130%);color:#fff;min-height:100vh;text-align:center;padding:14px}
+h1{margin:6px 0 2px;font-size:clamp(27px,7vw,42px);text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.sub{margin:0;font-weight:700}.es{opacity:.8;font-size:14px;margin:3px 0 12px}
+.stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;max-width:520px;margin:0 auto 10px}
+.stat{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:8px 14px;min-width:100px}
+.stat b{display:block;font-size:22px}.stat span{font-size:11px;text-transform:uppercase;letter-spacing:1px;opacity:.9}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;max-width:min(94vw,480px);margin:0 auto;padding:12px;background:linear-gradient(160deg,#f7dc8f,#e8b95a);border-radius:22px;box-shadow:0 16px 36px rgba(0,0,0,.4)}
+.cell{aspect-ratio:1;border:0;border-radius:14px;font-size:clamp(20px,6vw,32px);cursor:pointer;background:linear-gradient(160deg,#ffe9a8,#e0aa4e);box-shadow:0 4px 0 #b57f2c;transition:transform .1s;touch-action:manipulation}
+.cell:active{transform:scale(.92)}.cell.dug{background:#fff7e0;box-shadow:inset 0 3px 8px rgba(0,0,0,.18);cursor:default}
+.cell.trap{background:#ffd2c2}.cell.chest{background:#ffe45e;outline:3px solid #fff}
+#msg{min-height:30px;font-weight:900;font-size:18px;color:#ffe45e;text-shadow:0 2px 0 rgba(0,0,0,.4);margin:12px 0 4px}
+#restart{border:0;border-radius:16px;padding:15px 22px;font:inherit;font-weight:900;font-size:17px;background:#ffe45e;color:#5b3400;box-shadow:0 5px 0 rgba(0,0,0,.35);cursor:pointer;max-width:480px;width:100%}
+#restart:active{transform:translateY(3px)}
+.legend{opacity:.92;font-size:14px;max-width:480px;margin:12px auto;line-height:1.6}
+</style></head><body>
+<h1>🏴‍☠️ Pirate Treasure Hunt</h1>
+<p class="sub">Dig for gold. Dodge the traps. Find the Captain's Chest!</p>
+<p class="es">¡Excava en busca de oro y evita las trampas!</p>
+<div class="stats">
+ <div class="stat"><b id="gold">0</b><span>🪙 Gold</span></div>
+ <div class="stat"><b id="shovels">15</b><span>⛏️ Shovels</span></div>
+ <div class="stat"><b id="found">0/8</b><span>💎 Treasures</span></div>
+ <div class="stat"><b id="best">0</b><span>🏆 Best</span></div>
+</div>
+<div id="grid" aria-label="Treasure island grid"></div>
+<p id="msg">Tap a square to dig, Captain! ⛏️</p>
+<button id="restart">↻ New Island · Nueva isla</button>
+<p class="legend">💎 Gem +100 &nbsp; 🪙 Gold +30~80 &nbsp; 👑 Captain's Chest +300<br>💣 Trap: lose 50 gold &amp; 1 extra shovel &nbsp; 🦀 Crab: nothing… probably.</p>
+<script>
+"use strict";
+var SIZE=6,TOTAL=SIZE*SIZE,SHOVELS=15;
+var board,gold,shovels,found,over,best=0;
+try{best=parseInt(localStorage.getItem("pirateBest")||"0",10)||0;}catch(e){}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function newGame(){
+ gold=0;shovels=SHOVELS;found=0;over=false;
+ var kinds=["chest","gem","gem","gold","gold","gold","gold","gold","trap","trap","trap","trap","trap","trap"];
+ while(kinds.length<TOTAL)kinds.push(Math.random()<.45?"coin":"empty");
+ board=shuffle(kinds);
+ var grid=document.getElementById("grid");grid.innerHTML="";
+ for(var i=0;i<TOTAL;i++){
+   var b=document.createElement("button");b.className="cell";b.textContent="🏝️";b.dataset.i=i;
+   b.setAttribute("aria-label","Dig square "+(i+1));
+   b.onclick=(function(idx,btn){return function(){dig(idx,btn);};})(i,b);
+   grid.appendChild(b);
+ }
+ setMsg("Tap a square to dig, Captain! ⛏️");render();
+}
+function setMsg(t){document.getElementById("msg").textContent=t;}
+function render(){
+ document.getElementById("gold").textContent=gold;
+ document.getElementById("shovels").textContent=shovels;
+ document.getElementById("found").textContent=found+"/8";
+ document.getElementById("best").textContent=best;
+}
+function endGame(reason){
+ over=true;
+ if(gold>best){best=gold;try{localStorage.setItem("pirateBest",String(best));}catch(e){}}
+ var rank=gold>=600?"👑 Pirate Legend!":gold>=400?"🏴‍☠️ Fearsome Captain!":gold>=200?"⚓ Salty Sailor!":"🦀 Beachcomber — try again!";
+ setMsg(reason+" Final gold: "+gold+" · "+rank);
+ // reveal remaining treasures
+ var cells=document.querySelectorAll(".cell");
+ for(var i=0;i<TOTAL;i++){if(!cells[i].classList.contains("dug")&&(board[i]==="chest"||board[i]==="gem")){cells[i].textContent=board[i]==="chest"?"👑":"💎";cells[i].style.opacity=".65";}}
+ render();
+}
+function dig(i,btn){
+ if(over||btn.classList.contains("dug")||shovels<=0)return;
+ btn.classList.add("dug");shovels--;
+ var k=board[i];
+ if(k==="chest"){btn.textContent="👑";btn.classList.add("chest");gold+=300;found++;setMsg("👑 THE CAPTAIN'S CHEST! +300 gold!");}
+ else if(k==="gem"){btn.textContent="💎";gold+=100;found++;setMsg("💎 A sparkling gem! +100 gold");}
+ else if(k==="gold"){var v=30+Math.floor(Math.random()*6)*10;btn.textContent="🪙";gold+=v;found++;setMsg("🪙 Gold coins! +"+v);}
+ else if(k==="coin"){btn.textContent="🪙";gold+=10;setMsg("🪙 A few old coins. +10");}
+ else if(k==="trap"){btn.textContent="💣";btn.classList.add("trap");gold=Math.max(0,gold-50);shovels=Math.max(0,shovels-1);setMsg("💣 BOOM! Trap! -50 gold, -1 shovel");}
+ else{btn.textContent=Math.random()<.5?"🦀":"🐚";setMsg(btn.textContent==="🦀"?"🦀 Just a crab. It judges you.":"🐚 Just shells and sand.");}
+ render();
+ if(found>=8)endGame("🎉 You found ALL the treasure!");
+ else if(shovels<=0)endGame("⛏️ Out of shovels!");
+}
+document.getElementById("restart").onclick=newGame;
+newGame();
+</script></body></html>

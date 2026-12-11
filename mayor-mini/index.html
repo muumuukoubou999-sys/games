@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>人口3,000人の町を救え！ 町長ミニゲーム</title>
+<script src="https://gamealia.app/sdk/v1.js"></script>
+<style>
+:root{
+--bg:#dcefe8; --bg2:#bfe3d6; --card:#ffffff; --ink:#17352e; --muted:#5b7269;
+--teal:#0e6b5c; --teal-dark:#084c40; --pink:#e86a92; --pink-soft:#fde3ec;
+--amber:#e9a13b; --line:#c9ddd4; --good:#0e7a4f; --bad:#c2432e;
+--choice:#f4faf7; --choice-hover:#e7f4ee; --shadow:0 14px 34px rgba(8,76,64,.16);
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#0d211c; --bg2:#123129; --card:#17352e; --ink:#eef7f2; --muted:#a9c4b9;
+--teal:#2ea88d; --teal-dark:#7fd8c2; --pink:#f08cae; --pink-soft:#3a2430;
+--amber:#f0b45c; --line:#2a4d43; --good:#5fd69f; --bad:#ff9a82;
+--choice:#1c4036; --choice-hover:#245144; --shadow:0 14px 34px rgba(0,0,0,.4);
+}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+margin:0; color:var(--ink);
+font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",sans-serif;
+background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+min-height:100svh;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button{font:inherit;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:14px 14px 36px}
+.scene{display:block;width:100%;height:auto;border-radius:20px;box-shadow:var(--shadow)}
+h1{font-size:clamp(24px,6vw,36px);line-height:1.25;margin:18px 2px 6px;letter-spacing:.01em}
+h1 .pink{color:var(--pink)}
+.lead{margin:0 2px 16px;color:var(--muted);line-height:1.75;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:20px}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 18px;padding:0;list-style:none}
+.rules li{background:var(--choice);border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center}
+.rules b{display:block;font-size:20px;color:var(--teal-dark)}
+.rules span{font-size:12px;color:var(--muted);line-height:1.5;display:block;margin-top:2px}
+.primary{
+display:block;width:100%;border:0;border-radius:16px;padding:16px;
+background:var(--teal);color:#fff;font-size:18px;font-weight:700;letter-spacing:.04em;
+box-shadow:0 8px 20px rgba(14,107,92,.35);
+}
+.primary:active{transform:translateY(1px)}
+.note{font-size:12.5px;color:var(--muted);line-height:1.7;margin:14px 2px 0}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 8px 12px;text-align:center;box-shadow:var(--shadow)}
+.stat .label{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.08em}
+.stat .value{font-size:clamp(20px,5.6vw,28px);font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums}
+.stat .unit{font-size:12px;font-weight:700;color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .6s ease}
+.bar i.pop{background:var(--teal)}.bar i.bud{background:var(--amber)}.bar i.sup{background:var(--pink)}
+.month-row{display:flex;align-items:center;gap:12px;margin:4px 2px 12px}
+.month{font-weight:800;font-size:17px;white-space:nowrap}
+.dots{display:flex;gap:5px;flex:1}
+.dots i{flex:1;height:6px;border-radius:99px;background:var(--line)}
+.dots i.done{background:var(--teal)}.dots i.now{background:var(--pink)}
+.who{display:flex;gap:12px;align-items:flex-start}
+.avatar{flex:0 0 52px;width:52px;height:52px;border-radius:50%;background:var(--pink-soft);color:var(--pink);display:grid;place-items:center;font-size:22px;font-weight:800}
+.who .name{font-weight:800;font-size:14px;color:var(--teal-dark)}
+.who .role{font-size:12px;color:var(--muted)}
+.event-title{font-size:21px;line-height:1.4;margin:14px 0 8px}
+.event-body{line-height:1.85;font-size:15.5px;margin:0}
+.choices{display:grid;gap:10px;margin-top:18px}
+.choice{
+text-align:left;background:var(--choice);border:2px solid var(--line);border-radius:16px;
+padding:14px 16px;color:var(--ink);line-height:1.6;transition:border-color .15s,background .15s;
+}
+.choice:hover{background:var(--choice-hover);border-color:var(--teal)}
+.choice b{display:block;font-size:16px}
+.choice span{font-size:13px;color:var(--muted)}
+.result-text{line-height:1.9;font-size:16px;margin:0}
+.deltas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.delta{border:1px solid var(--line);border-radius:14px;padding:12px 6px;text-align:center;background:var(--choice)}
+.delta .label{font-size:12px;color:var(--muted);font-weight:700}
+.delta .num{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.up{color:var(--good)}.down{color:var(--bad)}.flat{color:var(--muted)}
+.rank-wrap{text-align:center;padding:6px 0 2px}
+.rank{
+display:inline-grid;place-items:center;width:104px;height:104px;border-radius:50%;
+background:var(--pink-soft);border:4px solid var(--pink);color:var(--pink);
+font-size:56px;font-weight:900;line-height:1;
+}
+.rank-title{font-size:22px;font-weight:800;margin:14px 0 6px}
+.rank-body{color:var(--muted);line-height:1.85;font-size:15px;margin:0 auto;max-width:520px}
+.final-stats{margin:20px 0}
+.ghost{
+display:block;width:100%;margin-top:10px;border:2px solid var(--teal);border-radius:16px;
+padding:13px;background:transparent;color:var(--teal-dark);font-weight:700;font-size:15px;
+}
+.history{margin-top:16px}
+.history h2{font-size:14px;margin:0 2px 8px;color:var(--muted);letter-spacing:.06em}
+.history ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.history li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.6}
+.history .m{font-weight:800;color:var(--teal-dark);margin-right:6px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<svg class="scene" id="scene" viewBox="0 0 720 220" role="img" aria-label="桜の咲く桜井町の風景">
+<rect width="720" height="220" fill="#bfe6f2"/>
+<circle cx="622" cy="46" r="28" fill="#ffd66e"/>
+<path d="M0 150 Q140 84 300 138 T720 118 V220 H0 Z" fill="#7fc79b"/>
+<path d="M0 184 Q220 138 430 176 T720 166 V220 H0 Z" fill="#4da678"/>
+<g>
+<rect x="96" y="128" width="72" height="52" rx="4" fill="#fff7ea"/>
+<path d="M88 130 L132 102 L176 130 Z" fill="#c2432e"/>
+<rect x="122" y="148" width="20" height="32" fill="#7a4a2b"/>
+<rect x="104" y="140" width="14" height="14" fill="#9fd4e8"/><rect x="148" y="140" width="14" height="14" fill="#9fd4e8"/>
+</g>
+<g>
+<rect x="300" y="112" width="120" height="70" rx="5" fill="#ffffff"/>
+<path d="M288 114 L360 76 L432 114 Z" fill="#0e6b5c"/>
+<rect x="346" y="146" width="28" height="36" fill="#0e6b5c"/>
+<rect x="312" y="126" width="20" height="18" fill="#9fd4e8"/><rect x="388" y="126" width="20" height="18" fill="#9fd4e8"/>
+<rect x="352" y="58" width="16" height="24" fill="#ffffff"/>
+<circle cx="360" cy="70" r="6" fill="#e9a13b"/>
+</g>
+<g>
+<rect x="512" y="136" width="64" height="46" rx="4" fill="#fff7ea"/>
+<path d="M504 138 L544 112 L584 138 Z" fill="#e9a13b"/>
+<rect x="534" y="154" width="18" height="28" fill="#7a4a2b"/>
+</g>
+<g stroke="#7a4a2b" stroke-width="7" stroke-linecap="round">
+<path d="M238 190 V146"/><path d="M470 196 V154"/><path d="M648 192 V150"/>
+</g>
+<g fill="#f6a8c1">
+<circle cx="238" cy="126" r="34"/><circle cx="212" cy="142" r="24"/><circle cx="264" cy="142" r="24"/>
+<circle cx="470" cy="134" r="30"/><circle cx="446" cy="148" r="21"/><circle cx="494" cy="148" r="21"/>
+<circle cx="648" cy="130" r="32"/><circle cx="622" cy="146" r="22"/><circle cx="674" cy="146" r="22"/>
+</g>
+<g fill="#fbd3e0">
+<circle cx="228" cy="116" r="7"/><circle cx="258" cy="132" r="6"/><circle cx="462" cy="124" r="6"/>
+<circle cx="640" cy="118" r="7"/><circle cx="664" cy="140" r="6"/><circle cx="180" cy="96" r="5"/>
+<circle cx="540" cy="88" r="5"/><circle cx="420" cy="60" r="5"/>
+</g>
+</svg>
+
+<!-- スタート画面 -->
+<section id="screen-start">
+<h1 id="start-title">人口3,000人の町を救え！<br><span class="pink">桜井町・町長ミニゲーム</span></h1>
+<p class="lead" id="start-lead">あなたは架空の町「桜井町」の新町長。任期はまず10か月。毎月1つ、町の課題に決断を下してください。人口・予算・支持率のバランスが、あなたの評価になります。</p>
+<div class="card">
+<ul class="rules">
+<li><b id="rule1-num">10</b><span id="rule1">か月・10回の決断</span></li>
+<li><b id="rule2-num">3,000人</b><span id="rule2">スタート時の人口</span></li>
+<li><b id="rule3-num">3つ</b><span id="rule3">人口／予算／支持率</span></li>
+</ul>
+<button class="primary" id="btn-start" type="button">町長に就任する</button>
+<p class="note" id="start-note">毎月、税収などで予算は少し増えますが、高齢化で人口は少しずつ減ります。支持率が15%以下になるか、予算が大きく底をつくと、任期途中で終わってしまいます。</p>
+</div>
+</section>
+
+<!-- ゲーム画面 -->
+<section id="screen-game" hidden>
+<div class="stats" id="stats" aria-label="町の状態">
+<div class="stat">
+<div class="label" id="label-pop">人口</div>
+<div class="value"><span id="st-pop">3,000</span><span class="unit" id="unit-pop"> 人</span></div>
+<div class="bar"><i class="pop" id="bar-pop"></i></div>
+</div>
+<div class="stat">
+<div class="label" id="label-bud">予算</div>
+<div class="value"><span id="st-bud">1,000</span><span class="unit" id="unit-bud"> 万円</span></div>
+<div class="bar"><i class="bud" id="bar-bud"></i></div>
+</div>
+<div class="stat">
+<div class="label" id="label-sup">支持率</div>
+<div class="value"><span id="st-sup">52</span><span class="unit" id="unit-sup"> %</span></div>
+<div class="bar"><i class="sup" id="bar-sup"></i></div>
+</div>
+</div>
+<div class="month-row">
+<div class="month" id="month-label">1か月目</div>
+<div class="dots" id="dots" aria-hidden="true"></div>
+</div>
+
+<div class="card" id="panel-event">
+<div class="who">
+<div class="avatar" id="ev-avatar" aria-hidden="true">桜</div>
+<div>
+<div class="name" id="ev-name"></div>
+<div class="role" id="ev-role"></div>
+</div>
+</div>
+<h2 class="event-title" id="ev-title"></h2>
+<p class="event-body" id="ev-body"></p>
+<div class="choices" id="choices"></div>
+</div>
+
+<div class="card" id="panel-result" hidden>
+<p class="result-text" id="result-text" aria-live="polite"></p>
+<div class="deltas" id="deltas"></div>
+<button class="primary" id="btn-next" type="button">次の月へ</button>
+</div>
+
+<div class="history" id="history-wrap" hidden>
+<h2 id="history-title">これまでの決断</h2>
+<ol id="history"></ol>
+</div>
+</section>
+
+<!-- 結果画面 -->
+<section id="screen-end" hidden>
+<h1 id="end-heading">10か月の任期が終わりました</h1>
+<div class="card">
+<div class="rank-wrap">
+<div class="rank" id="rank-letter">B</div>
+<div class="rank-title" id="rank-title"></div>
+<p class="rank-body" id="rank-body"></p>
+</div>
+<div class="deltas final-stats" id="final-stats"></div>
+<button class="primary" id="btn-retry" type="button">もう一度、町長になる</button>
+<button class="ghost" id="btn-copy" type="button">結果をコピーする</button>
+<p class="note" id="copy-note" aria-live="polite"></p>
+</div>
+<div class="history">
+<h2 id="history-end-title">あなたの10か月</h2>
+<ol id="history-end"></ol>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+"use strict";
+
+// Gamealia SDK（読み込めない環境では何もせず、ゲームはそのまま遊べる）
+var gameplayActive = false, loadingStopped = false;
+function sdkGame(method){
+if (window.Gamealia && Gamealia.game && typeof Gamealia.game[method] === "function"){
+try { Gamealia.game[method](); } catch (e) {}
+}
+}
+function sdkLoadingStop(){
+if (loadingStopped) return;
+loadingStopped = true;
+sdkGame("loadingStop");
+}
+
+// ロケール文字列（"ja" / "ja-JP" / "en-US" など）を取り出す
+function localeFrom(value){
+if (!value) return null;
+if (typeof value === "string") return value;
+if (typeof value === "object") return value.locale || value.language || value.lang || null;
+return null;
+}
+function peekPortalLocale(){
+try {
+if (window.Gamealia && typeof Gamealia.peekInit === "function"){
+var peeked = Gamealia.peekInit();
+return peeked && peeked.locale;
+}
+} catch (e) {}
+return null;
+}
+// 対応言語は日本語と英語。ja なら日本語、それ以外は最も近い対応言語として英語に寄せる
+function normalizeLocale(locale){
+var raw = localeFrom(locale);
+if (!raw) return null;
+raw = String(raw).trim().toLowerCase().replace(/_/g, "-");
+if (!raw) return null;
+return (raw === "ja" || raw.indexOf("ja-") === 0)? "ja": "en";
+}
+// init() が解決するまではブラウザ言語を仮の内部値にするだけ。
+// 画面への言語適用は Gamealia.init().then(...) の中（または localeChange）で行う。
+var LANG = normalizeLocale(navigator.language) || "en";
+
+var UI = {
+ja: {
+docTitle: "人口3,000人の町を救え！ 町長ミニゲーム",
+sceneLabel: "桜の咲く桜井町の風景",
+startTitleHTML: '人口3,000人の町を救え！<br><span class="pink">桜井町・町長ミニゲーム</span>',
+lead: "あなたは架空の町「桜井町」の新町長。任期はまず10か月。毎月1つ、町の課題に決断を下してください。人口・予算・支持率のバランスが、あなたの評価になります。",
+rule1Num: "10", rule1: "か月・10回の決断",
+rule2Num: "3,000人", rule2: "スタート時の人口",
+rule3Num: "3つ", rule3: "人口／予算／支持率",
+startBtn: "町長に就任する",
+startNote: "毎月、税収などで予算は少し増えますが、高齢化で人口は少しずつ減ります。支持率が15%以下になるか、予算が大きく底をつくと、任期途中で終わってしまいます。",
+statsLabel: "町の状態",
+pop: "人口", bud: "予算", sup: "支持率",
+popUnit: "人", budUnit: "万円", supUnit: "%",
+monthLabel: function(n){ return n + "か月目 / 10か月"; },
+monthPrefix: function(n){ return n + "か月目"; },
+historyTitle: "これまでの決断",
+next: "次の月へ", seeResults: "結果を見る",
+endFinish: "10か月の任期が終わりました",
+endEarly: "任期途中で終わってしまいました",
+retry: "もう一度、町長になる",
+copy: "結果をコピーする",
+copyDone: "結果をコピーしました。",
+historyEndTitle: "あなたの10か月",
+finalPop: function(v){ return "人口（最終 " + fmt(v) + "人）"; },
+finalBud: function(v){ return "予算（最終 " + fmt(v) + "万円）"; },
+finalSup: function(v){ return "支持率（最終 " + v + "%）"; },
+copyText: function(rank, title, pop, bud, sup){
+return "評価 " + rank + "「" + title + "」 人口 " + fmt(pop) + "人／予算 " +
+fmt(bud) + "万円／支持率 " + sup + "%";
+},
+ranks: {
+recall: { title: "リコール成立…",
+body: "支持率が地に落ち、町民の怒りが爆発しました。町長は任期途中で辞任に追い込まれました。町民の声に耳を傾けることが、何より大切だったようです。" },
+bankrupt: { title: "財政破綻…",
+body: "予算を使い果たし、町は財政再建団体への転落が決まりました。夢のある施策も、財布の裏付けがなければ続きません。" },
+S: { title: "伝説の町長！",
+body: "人口・予算・支持率のすべてを伸ばした見事な手腕。桜井町は「住みたい町ランキング」に名を連ね、あなたの再選は確実です。" },
+A: { title: "名町長と呼ばれるでしょう",
+body: "バランスの取れた町政で、町には確かな活気が戻りました。町民からの信頼も厚く、次の任期も期待されています。" },
+B: { title: "まずまずの町政でした",
+body: "大きな失敗はなく、町は穏やかに10か月を過ごしました。あと一歩の工夫で、もっと良い町にできそうです。" },
+C: { title: "課題の残る10か月でした",
+body: "町はなんとか持ちこたえましたが、人口や財政に不安が残ります。次の任期は正念場になりそうです。" },
+D: { title: "町は衰退の一途です…",
+body: "人口は減り、町民の信頼も薄れてしまいました。桜井町の未来は、次に誰が舵を取るかにかかっています。" }
+}
+},
+en: {
+docTitle: "Save the Town of 3,000! Mayor Mini-Game",
+sceneLabel: "Scenery of Sakurai Town with cherry blossoms in bloom",
+startTitleHTML: 'Save the Town of 3,000!<br><span class="pink">Sakurai Town Mayor Mini-Game</span>',
+lead: "You are the new mayor of the fictional town of Sakurai. Your first term lasts 10 months. Each month, make one decision on a town issue. Your rating depends on balancing population, budget, and approval.",
+rule1Num: "10", rule1: "months, 10 decisions",
+rule2Num: "3,000", rule2: "starting population",
+rule3Num: "3", rule3: "population / budget / approval",
+startBtn: "Take office as mayor",
+startNote: "Each month the budget grows a little from tax revenue, but the population slowly declines as residents age. If approval falls to 15% or below, or the budget runs deeply into the red, your term ends early.",
+statsLabel: "Town status",
+pop: "Population", bud: "Budget", sup: "Approval",
+popUnit: "", budUnit: "×¥10k", supUnit: "%",
+monthLabel: function(n){ return "Month " + n + " / 10"; },
+monthPrefix: function(n){ return "Month " + n; },
+historyTitle: "Decisions so far",
+next: "Next month", seeResults: "See results",
+endFinish: "Your 10-month term has ended",
+endEarly: "Your term ended early",
+retry: "Become mayor again",
+copy: "Copy result",
+copyDone: "Result copied.",
+historyEndTitle: "Your 10 months",
+finalPop: function(v){ return "Population (final " + fmt(v) + " people)"; },
+finalBud: function(v){ return "Budget (final " + fmt(v) + " ×¥10k)"; },
+finalSup: function(v){ return "Approval (final " + v + "%)"; },
+copyText: function(rank, title, pop, bud, sup){
+return 'Rating ' + rank + ' "' + title + '" Population ' + fmt(pop) +
+" / Budget " + fmt(bud) + " ×¥10k / Approval " + sup + "%";
+},
+ranks: {
+recall: { title: "Recall passed...",
+body: "Approval hit rock bottom and residents' anger exploded. You were forced to resign mid-term. Listening to residents seems to have mattered most." },
+bankrupt: { title: "Fiscal collapse...",
+body: "The budget ran out, and the town will fall under fiscal reconstruction. Even inspiring policies cannot continue without money to back them." },
+S: { title: "Legendary mayor!",
+body: "A brilliant performance that raised population, budget, and approval alike. Sakurai now ranks among towns people want to live in, and your re-election is assured." },
+A: { title: "You will be called a great mayor",
+body: "Balanced town government brought real vitality back. Residents trust you deeply and expect much from your next term." },
+B: { title: "A decent term in office",
+body: "There were no major failures, and the town spent 10 months in peace. A little more ingenuity could make it an even better town." },
+C: { title: "A term with challenges remaining",
+body: "The town somehow held on, but concerns remain over population and finances. Your next term will be a crucial test." },
+D: { title: "The town is in steady decline...",
+body: "Population fell and residents' trust faded. Sakurai's future depends on who takes the helm next." }
+}
+}
+};
+var t = UI[LANG];
+
+function applyStaticLang(){
+document.documentElement.lang = LANG;
+document.title = t.docTitle;
+$("scene").setAttribute("aria-label", t.sceneLabel);
+$("start-title").innerHTML = t.startTitleHTML;
+$("start-lead").textContent = t.lead;
+$("rule1-num").textContent = t.rule1Num;
+$("rule1").textContent = t.rule1;
+$("rule2-num").textContent = t.rule2Num;
+$("rule2").textContent = t.rule2;
+$("rule3-num").textContent = t.rule3Num;
+$("rule3").textContent = t.rule3;
+$("btn-start").textContent = t.startBtn;
+$("start-note").textContent = t.startNote;
+$("stats").setAttribute("aria-label", t.statsLabel);
+$("label-pop").textContent = t.pop;
+$("label-bud").textContent = t.bud;
+$("label-sup").textContent = t.sup;
+$("unit-pop").textContent = t.popUnit? " " + t.popUnit: "";
+$("unit-bud").textContent = " " + t.budUnit;
+$("unit-sup").textContent = " " + t.supUnit;
+$("history-title").textContent = t.historyTitle;
+$("btn-next").textContent = t.next;
+$("end-heading").textContent = t.endFinish;
+$("btn-retry").textContent = t.retry;
+$("btn-copy").textContent = t.copy;
+$("history-end-title").textContent = t.historyEndTitle;
+}
+
+// ロケールからUI言語を選び、表示中の画面もその言語で描き直す（ゲームの状態は変えない）
+function applyLanguage(locale){
+LANG = normalizeLocale(locale) || normalizeLocale(navigator.language) || "en";
+t = UI[LANG];
+applyStaticLang();
+if (currentScreen === "game" && state){
+renderStats();
+renderHistory($("history"));
+if (currentPanel === "result" && lastChoice) renderResultPanel();
+else renderEventPanel();
+} else if (currentScreen === "end" && state){
+renderEndPanel();
+renderHistory($("history-end"));
+$("copy-note").textContent = "";
+}
+}
+
+var START = { pop: 3000, bud: 1000, sup: 52};
+var MONTHLY = { pop: -12, bud: 70, sup: 0}; // 高齢化と税収
+
+// delta: [人口, 予算(万円), 支持率]（月次の増減は別に加わる）
+var EVENTS = [
+{ avatar:"🏠", name:"佐藤さん", role:"空き家バンク担当",
+title:"空き家が増えています",
+body:"町内に空き家が48軒。持ち主の多くは町外在住で、手入れが行き届いていません。移住希望者からは「住める家があれば来たい」という声も届いています。",
+choices:[
+{ label:"改修費を補助して移住者を呼ぶ", hint:"予算はかかるが、人が増えそう", delta:[85,-220,4],
+result:"改修補助で6世帯が移住してきました。若い家族の笑い声が、静かだった通りに戻ってきました。"},
+{ label:"まず実態調査と持ち主への相談から", hint:"小さく始める", delta:[18,-50,2],
+result:"持ち主との相談が進み、2軒が貸し出されることになりました。地味ですが、確かな一歩です。"},
+{ label:"危険な空き家だけ解体する", hint:"安全優先、費用は抑える", delta:[-25,-90,-2],
+result:"倒壊の恐れがあった3軒を解体しました。更地が増え、町の景色は少し寂しくなりました。"}
+]},
+{ avatar:"🚌", name:"田中さん", role:"交通政策担当",
+title:"町営バスの赤字が膨らんでいます",
+body:"高齢者の足である町営バスは、毎年大きな赤字です。利用者は減る一方ですが、廃止すれば免許を持たないお年寄りが買い物にも行けなくなります。",
+choices:[
+{ label:"デマンド型乗合タクシーに切り替える", hint:"仕組みを変えて存続させる", delta:[30,-140,6],
+result:"予約制の乗合タクシーが好評です。「病院に行くのが楽になった」と感謝の手紙が届きました。"},
+{ label:"路線と本数を減らして続ける", hint:"痛み分けの折衷案", delta:[-10,-40,-3],
+result:"減便で不便になった集落から苦情が相次ぎました。バスは走り続けていますが、火種は残りました。"},
+{ label:"思い切って廃止し、予算を他へ回す", hint:"財政は助かるが反発必至", delta:[-70,120,-9],
+result:"予算は浮きましたが、怒りの声が役場に押し寄せました。転出を決めた高齢世帯も出ています。"}
+]},
+{ avatar:"🌸", name:"鈴木さん", role:"観光協会 会長",
+title:"桜まつりをどうしますか？",
+body:"町の名物・桜まつりの季節が近づいています。昨年は人手不足で規模を縮小し、商店街からは「今年こそ盛大に」と要望が来ています。",
+choices:[
+{ label:"予算を増やして盛大に開催する", hint:"にぎわいと売上が期待できる", delta:[25,-160,7],
+result:"満開の桜の下に大勢の客が訪れ、商店街は大繁盛。「桜井町、いい町だね」という声が広がりました。"},
+{ label:"町民中心の手作り祭りにする", hint:"費用を抑え、絆を深める", delta:[8,-50,4],
+result:"子どもたちの太鼓演奏に拍手喝采。規模は小さくても、心のこもった祭りになりました。"},
+{ label:"今年は中止して予算を温存する", hint:"がっかりする人が多そう", delta:[-15,60,-6],
+result:"中止の知らせに町はしょんぼり。桜は咲きましたが、屋台のない並木道は静かなものでした。"}
+]},
+{ avatar:"👶", name:"高橋さん", role:"子育て支援課長",
+title:"保育園の定員に空きが出ています",
+body:"出生数が減り、保育園の定員に空きが出ています。一方で、若い夫婦からは「保育料が高くて2人目をためらう」という声も聞かれます。",
+choices:[
+{ label:"第2子以降の保育料を無料にする", hint:"子育て世代に強くアピール", delta:[65,-200,6],
+result:"「桜井町は子育てに優しい」と評判になり、近隣の町から若い家族が引っ越してきました。"},
+{ label:"一時預かりと病児保育を充実させる", hint:"働く親の味方になる", delta:[28,-90,4],
+result:"急な残業や子どもの発熱でも預けられるようになり、働く親たちから感謝されています。"},
+{ label:"様子見で、現状維持とする", hint:"お金はかからないが…", delta:[-35,0,-3],
+result:"何も変わらない日々の中で、若い家族がまた一世帯、町を離れていきました。"}
+]},
+{ avatar:"🏪", name:"伊藤さん", role:"商店街組合 理事長",
+title:"商店街のシャッターが増えています",
+body:"駅前の商店街では、後継者不足で閉店が相次いでいます。空き店舗をどう活かすか、組合から町への支援要請が届きました。",
+choices:[
+{ label:"起業家への家賃補助で新規出店を呼ぶ", hint:"新しい風を入れる", delta:[45,-170,5],
+result:"カフェとパン屋がオープンし、若い客足が戻ってきました。商店街に活気がよみがえっています。"},
+{ label:"空き店舗を地域の交流拠点にする", hint:"町民の居場所づくり", delta:[12,-80,4],
+result:"高齢者のサロンと学習スペースができ、毎日誰かが集まる場所になりました。"},
+{ label:"大型店の誘致に切り替える", hint:"雇用は生まれるが地元店は打撃", delta:[20,80,-5],
+result:"大型店の出店が決まり雇用は増えましたが、地元商店からは「町長は味方じゃない」との声も。"}
+]},
+{ avatar:"🏥", name:"渡辺先生", role:"町立診療所 所長",
+title:"診療所の医師が退職を考えています",
+body:"長年町を支えてきた医師が、高齢のため退職を考えています。後任が見つからなければ、町民は遠くの病院まで通うことになります。",
+choices:[
+{ label:"待遇を上げて後任医師を全国公募する", hint:"費用は大きいが命綱を守る", delta:[40,-240,8],
+result:"熱意ある若い医師が着任しました。「これで安心して暮らせる」と町中がほっとしています。"},
+{ label:"週3日の巡回診療でつなぐ", hint:"最低限の医療を確保", delta:[-15,-70,-2],
+result:"巡回診療でなんとか持ちこたえていますが、不安の声は消えていません。"},
+{ label:"近隣市の病院への送迎バスで対応する", hint:"安上がりだが不便になる", delta:[-55,-30,-7],
+result:"通院の負担が増え、「この町では老後が心配」と転出する高齢者が出始めました。"}
+]},
+{ avatar:"🌾", name:"山本さん", role:"農家・直売所代表",
+title:"特産品をどう売り出しますか？",
+body:"桜井町の米と野菜は評判が良いのに、販路が細くて農家の収入は伸び悩んでいます。ふるさと納税の返礼品にする案も出ています。",
+choices:[
+{ label:"ブランド化とネット販売に投資する", hint:"当たれば大きな収入に", delta:[20,-130,3],
+result:"「桜井米」がSNSで話題になり、注文が殺到。農家の顔に笑顔が戻りました。"},
+{ label:"ふるさと納税の返礼品を充実させる", hint:"寄付金で予算も潤う", delta:[10,150,2],
+result:"返礼品の人気で寄付が集まりました。町の名前を知る人も増えています。"},
+{ label:"農家に任せて、町は口を出さない", hint:"支援なしの現状維持", delta:[-20,0,-2],
+result:"後継者のいない農家がまた一軒、田んぼを手放しました。"}
+]},
+{ avatar:"📚", name:"中村さん", role:"公民館 館長",
+title:"公民館の老朽化が進んでいます",
+body:"築50年の公民館は雨漏りがひどく、サークル活動の場が失われかけています。建て替えには大きな予算が必要ですが、町の文化の拠点です。",
+choices:[
+{ label:"図書室併設で建て替える", hint:"町の新しい顔になる", delta:[35,-260,7],
+result:"明るい新しい公民館に子どもからお年寄りまで集まっています。町の自慢がひとつ増えました。"},
+{ label:"雨漏りなど最低限の修繕で延命する", hint:"安く済ませる", delta:[0,-60,1],
+result:"雨漏りは止まりました。古い建物ですが、活動は続いています。"},
+{ label:"閉館して学校の空き教室を使う", hint:"節約になるが寂しい", delta:[-18,40,-5],
+result:"活動場所が分散し、サークルの解散が相次ぎました。町の元気が少し細っています。"}
+]},
+{ avatar:"⛈️", name:"小林さん", role:"防災担当",
+title:"豪雨への備えが心配です",
+body:"近年の豪雨で、川沿いの集落から不安の声が上がっています。避難所の備蓄も古くなっており、防災予算の見直し時期です。",
+choices:[
+{ label:"堤防補強と備蓄更新にしっかり投資", hint:"安全はお金で買う", delta:[15,-210,6],
+result:"工事が完了し、集落の人々は安心して眠れるようになりました。備えあれば憂いなしです。"},
+{ label:"防災訓練とハザードマップ配布を徹底", hint:"ソフト面の備え", delta:[5,-40,3],
+result:"訓練への参加者が増え、いざという時の動きが町全体で共有されました。"},
+{ label:"大きな災害は来ないと見て先送り", hint:"賭けに出る", delta:[-5,50,-4],
+result:"何事も起きませんでしたが、「町長は大丈夫か」という不安は静かに広がっています。"}
+]},
+{ avatar:"🎓", name:"加藤さん", role:"教育長",
+title:"小学校の児童数が減っています",
+body:"町に1つだけの小学校は、全校で90人を切りました。統合すれば効率は上がりますが、学校がなくなれば子育て世帯は来なくなります。",
+choices:[
+{ label:"小規模特認校として特色を打ち出す", hint:"自然体験教育で人を呼ぶ", delta:[55,-150,5],
+result:"「あの学校に通わせたい」と移住する家族が現れました。校庭に子どもの声が増えています。"},
+{ label:"複式学級でなんとか存続させる", hint:"現状維持の努力", delta:[-12,-30,-1],
+result:"学校は残りましたが、児童数の減少は止まっていません。"},
+{ label:"近隣町と統合し、予算を浮かせる", hint:"財政は助かるが町の核を失う", delta:[-80,140,-8],
+result:"統合で予算は浮きました。しかし「子どものいない町」への不安から、転出が加速しています。"}
+]},
+{ avatar:"💻", name:"吉田さん", role:"移住相談員",
+title:"リモートワーカーの移住相談が増えています",
+body:"都会の会社員から「自然の中で働きたい」という相談が増えています。ただし町のネット回線は弱く、働く場所もありません。",
+choices:[
+{ label:"空き家を改修してコワーキング拠点を作る", hint:"移住の受け皿を整える", delta:[70,-190,5],
+result:"拠点が満席になるほどの人気で、移住者が次々に増えています。新しい風が町に吹いています。"},
+{ label:"移住お試し住宅を1軒用意する", hint:"小さく試す", delta:[25,-70,3],
+result:"お試し滞在した夫婦が移住を決めました。口コミで相談も増えています。"},
+{ label:"ブームは一過性と見て見送る", hint:"慎重派の判断", delta:[-28,0,-2],
+result:"相談者は隣町へ流れていきました。チャンスは静かに通り過ぎました。"}
+]},
+{ avatar:"🎆", name:"松本さん", role:"青年団 団長",
+title:"夏祭りの花火、どうしますか？",
+body:"青年団から、夏祭りで花火を打ち上げたいと提案がありました。費用はかかりますが、町民の思い出づくりにはなります。寄付集めも手伝うそうです。",
+choices:[
+{ label:"町と寄付で花火を実現する", hint:"夏の思い出をプレゼント", delta:[18,-110,8],
+result:"夜空に大輪の花が咲き、歓声が上がりました。「来年も見たい」という声があちこちから聞こえます。"},
+{ label:"花火なしで屋台と盆踊りを充実させる", hint:"手作りの温かさで勝負", delta:[6,-40,4],
+result:"盆踊りの輪が大きく広がり、世代を超えた交流が生まれました。"},
+{ label:"費用を理由に夏祭り自体を縮小する", hint:"若者の意欲を削ぐかも", delta:[-14,30,-5],
+result:"青年団の意欲がしぼみ、祭りは寂しいものになりました。若者の町離れが心配です。"}
+]}
+];
+
+// EVENTS と同じ順序の英語テキスト（数値・判定は EVENTS 側をそのまま使う）
+var EN_EVENTS = [
+{ name:"Sato", role:"Vacant House Bank officer",
+title:"Vacant houses are increasing",
+body:"There are 48 vacant houses in town. Many owners live elsewhere, so the houses are not being maintained. Would-be newcomers say they would move here if there were homes they could live in.",
+choices:[
+{ label:"Subsidize renovations to attract newcomers", hint:"Costs money, but should bring people in",
+result:"Renovation subsidies brought in six households. Young families' laughter has returned to streets that had gone quiet."},
+{ label:"Start with a survey and talks with owners", hint:"Start small",
+result:"Talks with owners progressed, and two houses will be rented out. A modest but solid first step."},
+{ label:"Demolish only the dangerous vacant houses", hint:"Safety first, keep costs down",
+result:"Three houses at risk of collapse were demolished. Empty lots have increased, and the town looks a little lonelier."}
+]},
+{ name:"Tanaka", role:"Transport policy officer",
+title:"Town bus losses are growing",
+body:"The town bus, a lifeline for older residents, runs a large deficit every year. Ridership keeps falling, but abolishing it would leave residents without licenses unable even to go shopping.",
+choices:[
+{ label:"Switch to on-demand shared taxis", hint:"Change the system to keep it going",
+result:"The reservation-based shared taxis are popular. A letter of thanks says trips to the hospital have become much easier."},
+{ label:"Cut routes and services but keep it running", hint:"A compromise where everyone gives a little",
+result:"Complaints poured in from districts made less convenient by the cuts. The bus still runs, but resentment remains."},
+{ label:"Abolish it and spend the budget elsewhere", hint:"Helps finances, but backlash is certain",
+result:"Money was saved, but angry voices flooded town hall. Some older households have decided to move away."}
+]},
+{ name:"Suzuki", role:"Tourism Association chair",
+title:"What should we do about the Cherry Blossom Festival?",
+body:"The season for the town's famous Cherry Blossom Festival is approaching. Last year it was scaled back due to a shortage of helpers, and the shopping district is asking for a grand festival this year.",
+choices:[
+{ label:"Increase the budget and hold a grand festival", hint:"Expect crowds and sales",
+result:"Crowds visited under the cherry blossoms in full bloom, and the shopping district thrived. Word spread that Sakurai is a lovely town."},
+{ label:"Make it a handmade festival centered on residents", hint:"Keep costs down and deepen bonds",
+result:"Applause rang out for the children's drum performance. Small in scale, but full of heart."},
+{ label:"Cancel this year and save the budget", hint:"Many people will be disappointed",
+result:"The town was deflated by the cancellation. The cherry trees bloomed, but the avenue without stalls felt quiet."}
+]},
+{ name:"Takahashi", role:"Child-rearing Support section chief",
+title:"The nursery school has vacancies",
+body:"With births declining, the nursery school has spare places. Meanwhile, young couples say high childcare fees make them hesitate to have a second child.",
+choices:[
+{ label:"Make childcare free from the second child onward", hint:"A strong appeal to families with children",
+result:"Sakurai gained a reputation as a child-friendly town, and young families moved in from neighboring towns."},
+{ label:"Expand temporary and sick-child care", hint:"Support working parents",
+result:"Parents can now leave children in care during sudden overtime or a fever, and working parents are grateful."},
+{ label:"Wait and see, keep things as they are", hint:"Costs nothing, but...",
+result:"As nothing changed, another young family left town."}
+]},
+{ name:"Ito", role:"Shopping District Association president",
+title:"More shutters are closing in the shopping district",
+body:"Closures keep coming in the station-front shopping district as owners lack successors. The association has asked the town to help make use of the empty shops.",
+choices:[
+{ label:"Offer rent subsidies to attract new businesses", hint:"Bring in fresh energy",
+result:"A café and a bakery opened, and younger customers returned. The shopping district is lively again."},
+{ label:"Turn empty shops into a community hub", hint:"Create a place for residents to gather",
+result:"A salon for older residents and a study space opened, and people gather there every day."},
+{ label:"Switch to attracting a large store", hint:"Creates jobs, but hurts local shops",
+result:"A large store decided to open and jobs increased, but local shops say the mayor is not on their side."}
+]},
+{ name:"Dr. Watanabe", role:"Town Clinic director",
+title:"The clinic doctor is considering retiring",
+body:"The doctor who has supported the town for years is considering retirement due to age. If no successor is found, residents will have to travel to a distant hospital.",
+choices:[
+{ label:"Raise the pay and recruit a successor nationwide", hint:"Expensive, but protects a lifeline",
+result:"An enthusiastic young doctor took up the post. The whole town is relieved to be able to live here with peace of mind."},
+{ label:"Bridge the gap with visiting care three days a week", hint:"Secure minimum medical care",
+result:"Visiting care is somehow keeping things going, but anxiety has not disappeared."},
+{ label:"Run a shuttle bus to a hospital in a neighboring city", hint:"Cheaper, but less convenient",
+result:"The burden of hospital trips grew, and older residents worried about growing old here began moving away."}
+]},
+{ name:"Yamamoto", role:"Farmer and direct-sales market representative",
+title:"How should we promote our local specialties?",
+body:"Sakurai's rice and vegetables have a good reputation, but sales channels are narrow and farm incomes are stagnant. There is also a proposal to offer them as hometown-tax return gifts.",
+choices:[
+{ label:"Invest in branding and online sales", hint:"Could bring big income if it hits",
+result:"“Sakurai rice” became a topic on social media and orders flooded in. Smiles returned to farmers' faces."},
+{ label:"Improve hometown-tax return gifts", hint:"Donations will also enrich the budget",
+result:"Popular return gifts brought in donations, and more people now know the town's name."},
+{ label:"Leave it to farmers and don't interfere", hint:"No support, keep the status quo",
+result:"Another farmer without a successor gave up their rice fields."}
+]},
+{ name:"Nakamura", role:"Community Hall director",
+title:"The community hall is aging",
+body:"The 50-year-old community hall leaks badly, and clubs risk losing their place to meet. Rebuilding requires a large budget, but it is the town's cultural hub.",
+choices:[
+{ label:"Rebuild it with a library room", hint:"A new face for the town",
+result:"Children and older residents alike gather in the bright new hall. The town has gained another source of pride."},
+{ label:"Do minimum repairs, such as fixing the roof leak", hint:"Keep it cheap",
+result:"The leak stopped. The building is old, but activities continue."},
+{ label:"Close it and use empty school classrooms", hint:"Saves money, but feels sad",
+result:"Activities became scattered and clubs disbanded one after another. The town's energy is thinning a little."}
+]},
+{ name:"Kobayashi", role:"Disaster prevention officer",
+title:"We are worried about heavy rain preparedness",
+body:"Recent heavy rains have raised anxiety in riverside districts. Evacuation shelter supplies are also old, and it is time to review the disaster prevention budget.",
+choices:[
+{ label:"Invest properly in levee reinforcement and new supplies", hint:"Safety can be bought",
+result:"Construction finished, and district residents can sleep soundly again. Better safe than sorry."},
+{ label:"Thoroughly run drills and distribute hazard maps", hint:"Soft-side preparedness",
+result:"More people joined drills, and everyone in town now shares what to do in an emergency."},
+{ label:"Postpone it, betting no major disaster will come", hint:"Take a gamble",
+result:"Nothing happened, but quiet anxiety about the mayor is spreading."}
+]},
+{ name:"Kato", role:"Superintendent of Education",
+title:"Elementary school enrollment is falling",
+body:"The town's only elementary school now has fewer than 90 pupils in total. Consolidation would improve efficiency, but without a school, families with children will not move here.",
+choices:[
+{ label:"Make it a small special-enrollment school with a distinctive program", hint:"Attract people with nature-based education",
+result:"Families moved here wanting their children to attend this school. More children's voices fill the schoolyard."},
+{ label:"Keep it going somehow with combined classes", hint:"Effort to maintain the status quo",
+result:"The school remains, but enrollment keeps falling."},
+{ label:"Consolidate with a neighboring town and save money", hint:"Helps finances, but loses the town's core",
+result:"Consolidation saved money. But anxiety about a town without children is accelerating departures."}
+]},
+{ name:"Yoshida", role:"Relocation advisor",
+title:"Relocation inquiries from remote workers are increasing",
+body:"City workers are increasingly asking about living and working surrounded by nature. However, the town's internet connection is weak and there is nowhere to work.",
+choices:[
+{ label:"Renovate a vacant house into a coworking hub", hint:"Prepare a place to receive newcomers",
+result:"The hub is so popular it fills up, and newcomers keep arriving. A fresh breeze is blowing through town."},
+{ label:"Prepare one trial-stay house for would-be newcomers", hint:"Try it on a small scale",
+result:"A couple who stayed on a trial basis decided to move here. Inquiries are increasing by word of mouth."},
+{ label:"Pass, seeing the boom as temporary", hint:"A cautious decision",
+result:"Inquirers flowed to the neighboring town. The opportunity quietly passed by."}
+]},
+{ name:"Matsumoto", role:"Youth Association leader",
+title:"What about fireworks at the summer festival?",
+body:"The youth association proposes launching fireworks at the summer festival. It costs money, but it would create memories for residents. They will also help collect donations.",
+choices:[
+{ label:"Make fireworks happen with town funds and donations", hint:"Give everyone a summer memory",
+result:"Large blooms opened in the night sky to cheers. Voices everywhere say they want to see them again next year."},
+{ label:"Skip fireworks and enrich stalls and Bon dancing", hint:"Compete with handmade warmth",
+result:"The Bon dance circle grew large, creating exchange across generations."},
+{ label:"Scale back the summer festival itself to save money", hint:"Might dampen young people's enthusiasm",
+result:"The youth association's enthusiasm faded and the festival felt lonely. There is concern young people will leave town."}
+]}
+];
+
+var state, deck, turn, historyLog, pendingNext;
+var currentScreen = "start", currentPanel = "event", lastChoice = null, finishReason = null;
+
+function $(id){ return document.getElementById(id);}
+function fmt(n){ return n.toLocaleString(LANG === "en"? "en-US": "ja-JP");}
+function shuffle(a){
+for (var i = a.length - 1; i > 0; i--){
+var j = Math.floor(Math.random() * (i + 1));
+var t = a[i]; a[i] = a[j]; a[j] = t;
+}
+return a;
+}
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v));}
+
+function renderStats(){
+$("st-pop").textContent = fmt(state.pop);
+$("st-bud").textContent = fmt(state.bud);
+$("st-sup").textContent = state.sup;
+$("bar-pop").style.width = clamp(state.pop / 3600 * 100, 0, 100) + "%";
+$("bar-bud").style.width = clamp(state.bud / 2000 * 100, 0, 100) + "%";
+$("bar-sup").style.width = clamp(state.sup, 0, 100) + "%";
+$("month-label").textContent = t.monthLabel(turn);
+var dots = $("dots").children;
+for (var i = 0; i < dots.length; i++){
+dots[i].className = i < turn - 1? "done": (i === turn - 1? "now": "");
+}
+}
+
+function deltaHTML(label, value, unit){
+var cls = value > 0? "up": (value < 0? "down": "flat");
+var sign = value > 0? "+": "";
+return '<div class="delta"><div class="label">' + label + '</div>' +
+'<div class="num ' + cls + '">' + sign + fmt(value) + '<span style="font-size:12px"> ' + unit + '</span></div></div>';
+}
+
+function eventTextFor(idx){ return LANG === "en"? EN_EVENTS[idx]: EVENTS[idx];}
+
+function renderHistory(el){
+el.innerHTML = historyLog.map(function(h){
+var evText = eventTextFor(h.eventIdx);
+var label = evText.choices[h.choiceIdx].label;
+var text = LANG === "en"?
+evText.title + ' → "' + label + '"':
+evText.title + " → 「" + label + "」";
+return '<li><span class="m">' + t.monthPrefix(h.month) + '</span>' + text + '</li>';
+}).join("");
+}
+
+function renderEventPanel(){
+var idx = deck[turn - 1];
+var ev = EVENTS[idx];
+var evText = eventTextFor(idx);
+currentPanel = "event";
+$("panel-result").hidden = true;
+$("panel-event").hidden = false;
+$("ev-avatar").textContent = evText.name.charAt(0);
+$("ev-name").textContent = evText.name;
+$("ev-role").textContent = evText.role;
+$("ev-title").textContent = evText.title;
+$("ev-body").textContent = evText.body;
+var box = $("choices");
+box.innerHTML = "";
+ev.choices.forEach(function(c, i){
+var ct = evText.choices[i];
+var b = document.createElement("button");
+b.type = "button";
+b.className = "choice";
+var bold = document.createElement("b"); bold.textContent = ct.label;
+var span = document.createElement("span"); span.textContent = ct.hint;
+b.appendChild(bold); b.appendChild(span);
+b.addEventListener("click", function(){ choose(idx, i);});
+box.appendChild(b);
+});
+renderStats();
+}
+
+function showEvent(){
+renderEventPanel();
+window.scrollTo({ top: 0, behavior: "smooth"});
+}
+
+function renderResultPanel(){
+currentPanel = "result";
+$("panel-event").hidden = true;
+$("panel-result").hidden = false;
+var ct = eventTextFor(lastChoice.eventIdx).choices[lastChoice.choiceIdx];
+$("result-text").textContent = ct.result;
+$("deltas").innerHTML =
+deltaHTML(t.pop, lastChoice.deltas.pop, t.popUnit) +
+deltaHTML(t.bud, lastChoice.deltas.bud, t.budUnit) +
+deltaHTML(t.sup, lastChoice.deltas.sup, t.supUnit);
+renderStats();
+$("btn-next").textContent = pendingNext? t.seeResults: t.next;
+}
+
+function choose(eventIdx, choiceIdx){
+var c = EVENTS[eventIdx].choices[choiceIdx];
+var d = {
+pop: c.delta[0] + MONTHLY.pop,
+bud: c.delta[1] + MONTHLY.bud,
+sup: c.delta[2] + MONTHLY.sup
+};
+state.pop = Math.max(0, state.pop + d.pop);
+state.bud = state.bud + d.bud;
+state.sup = clamp(state.sup + d.sup, 0, 100);
+historyLog.push({ month: turn, eventIdx: eventIdx, choiceIdx: choiceIdx});
+$("history-wrap").hidden = false;
+renderHistory($("history"));
+
+var over = null;
+if (state.sup <= 15) over = "recall";
+else if (state.bud <= -500) over = "bankrupt";
+else if (turn >= 10) over = "finish";
+pendingNext = over;
+lastChoice = { eventIdx: eventIdx, choiceIdx: choiceIdx, deltas: d};
+renderResultPanel();
+$("btn-next").focus();
+}
+
+function score(){
+var s = 50 + (state.pop - START.pop) / 20 + state.bud / 80 + (state.sup - START.sup) * 1.2;
+if (state.bud < 300) s -= (300 - state.bud) / 30;
+return s;
+}
+
+function renderEndPanel(){
+var s = score(), rank, title, body;
+if (finishReason === "recall" || finishReason === "bankrupt"){
+rank = "D";
+title = t.ranks[finishReason].title;
+body = t.ranks[finishReason].body;
+$("end-heading").textContent = t.endEarly;
+} else {
+$("end-heading").textContent = t.endFinish;
+if (s >= 85) rank = "S";
+else if (s >= 75) rank = "A";
+else if (s >= 65) rank = "B";
+else if (s >= 55) rank = "C";
+else rank = "D";
+title = t.ranks[rank].title;
+body = t.ranks[rank].body;
+}
+$("rank-letter").textContent = rank;
+$("rank-title").textContent = title;
+$("rank-body").textContent = body;
+$("final-stats").innerHTML =
+deltaHTML(t.finalPop(state.pop), state.pop - START.pop, t.popUnit) +
+deltaHTML(t.finalBud(state.bud), state.bud - START.bud, t.budUnit) +
+deltaHTML(t.finalSup(state.sup), state.sup - START.sup, t.supUnit);
+}
+
+function finish(reason){
+if (gameplayActive){
+gameplayActive = false;
+sdkGame("gameplayStop");
+}
+finishReason = reason;
+currentScreen = "end";
+$("screen-game").hidden = true;
+$("screen-end").hidden = false;
+renderEndPanel();
+renderHistory($("history-end"));
+$("copy-note").textContent = "";
+window.scrollTo({ top: 0, behavior: "smooth"});
+$("btn-retry").focus();
+}
+
+function startGame(){
+state = { pop: START.pop, bud: START.bud, sup: START.sup};
+deck = shuffle(EVENTS.map(function(_, i){ return i; })).slice(0, 10);
+turn = 1;
+historyLog = [];
+pendingNext = null;
+currentScreen = "game";
+currentPanel = "event";
+lastChoice = null;
+finishReason = null;
+var dots = $("dots");
+dots.innerHTML = "";
+for (var i = 0; i < 10; i++) dots.appendChild(document.createElement("i"));
+$("history-wrap").hidden = true;
+$("screen-start").hidden = true;
+$("screen-end").hidden = true;
+$("screen-game").hidden = false;
+showEvent();
+gameplayActive = true;
+sdkGame("gameplayStart");
+}
+
+$("btn-start").addEventListener("click", startGame);
+$("btn-retry").addEventListener("click", startGame);
+$("btn-next").addEventListener("click", function(){
+if (pendingNext){ finish(pendingNext); return;}
+turn++;
+showEvent();
+});
+$("btn-copy").addEventListener("click", function(){
+var text = t.copyText($("rank-letter").textContent, $("rank-title").textContent,
+state.pop, state.bud, state.sup);
+function done(){ $("copy-note").textContent = t.copyDone;}
+function fail(){ $("copy-note").textContent = text;}
+if (navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(done, fail);
+} else { fail();}
+});
+
+// ポータル言語は init() が解決してから読む。
+// 解決前に読むと、タイミング次第でポータル言語とずれてしまうため。
+var portalLanguageApplied = false;
+function applyPortalLanguage(locale){
+portalLanguageApplied = true;
+applyLanguage(locale || navigator.language || "en");
+sdkLoadingStop();
+}
+var localeChangeRegistered = false;
+function registerLocaleChange(){
+if (localeChangeRegistered) return;
+if (!(window.Gamealia && typeof Gamealia.on === "function")) return;
+try {
+Gamealia.on('localeChange', function(event){
+var locale = localeFrom(event) || peekPortalLocale();
+portalLanguageApplied = true;
+applyLanguage(locale || navigator.language || "en");
+});
+localeChangeRegistered = true;
+} catch (e) {}
+}
+if (window.Gamealia && typeof Gamealia.init === "function"){
+try {
+Gamealia.init().then(function(initResult){
+var locale = (initResult && initResult.locale) || localeFrom(initResult) || peekPortalLocale();
+applyPortalLanguage(locale);
+registerLocaleChange();
+}).catch(function(){
+applyPortalLanguage(peekPortalLocale());
+registerLocaleChange();
+});
+} catch (e) {
+applyPortalLanguage(peekPortalLocale());
+}
+registerLocaleChange();
+// init() が解決しない場合でも遊べるよう、一定時間でブラウザ言語にフォールバックする。
+// その後 init() が解決すれば、上の then でポータル言語に切り替わる。
+setTimeout(function(){
+if (!portalLanguageApplied) applyPortalLanguage(null);
+}, 8000);
+} else {
+// SDKが無い場合はブラウザ言語を使う
+applyLanguage(navigator.language || "en");
+registerLocaleChange();
+if (document.readyState === "complete"){
+sdkLoadingStop();
+} else {
+window.addEventListener("load", sdkLoadingStop, { once: true });
+}
+}
+})();
+</script>
+</body>
+</html>

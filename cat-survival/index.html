@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ねこサバイバル | Cat Survival</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#bfe8ff,#e8f9e3 60%,#fff3d6);color:#33402a;min-height:100vh}
+body.night{background:linear-gradient(180deg,#1d2b53,#3a4a7a 60%,#5a5a8a);color:#eef}
+.wrap{max-width:520px;margin:0 auto;padding:16px 14px 32px}
+h1{margin:6px 0 2px;font-size:32px;text-align:center}
+.sub{text-align:center;opacity:.75;font-size:13px;margin-bottom:14px}
+.card{background:rgba(255,255,255,.93);color:#33402a;border-radius:20px;padding:16px;box-shadow:0 8px 24px rgba(40,80,40,.18);margin-bottom:12px}
+.scene{text-align:center}
+.cat{font-size:84px;line-height:1.15;transition:transform .3s}
+.cat.bounce{animation:b .5s ease}@keyframes b{40%{transform:translateY(-14px) rotate(-3deg)}}
+.weather{font-weight:800;font-size:16px}
+.dayline{font-size:20px;font-weight:900;margin:4px 0}
+.bar-row{display:flex;align-items:center;gap:8px;margin:8px 0;font-weight:800;font-size:14px}
+.bar-row .lbl{width:86px;text-align:left}
+.bar{flex:1;height:16px;background:#e6e2d5;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .4s}
+#hpBar{background:#ff6b7a}#foodBar{background:#ffab3d}#energyBar{background:#5aa9ff}#moodBar{background:#c58aff}
+.ap{text-align:center;font-weight:900;font-size:17px;margin:6px 0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-weight:800;border:0;border-radius:16px;padding:14px 10px;min-height:64px;cursor:pointer;touch-action:manipulation;color:#33402a}
+button:active{transform:translateY(2px)}button:disabled{opacity:.45}
+.act{background:#fff;border:2px solid #b9d99a;box-shadow:0 4px 0 #b9d99a;font-size:17px;text-align:left}
+.act small{display:block;font-weight:400;font-size:12px;opacity:.75;margin-top:2px}
+.primary{background:#57b368;color:#fff;box-shadow:0 5px 0 #3d8a4d;font-size:18px;width:100%}
+.log{height:150px;overflow-y:auto;font-size:14px;line-height:1.65}
+.log div{border-bottom:1px dashed #e2ddc8;padding:3px 0}
+.hidden{display:none!important}
+.result{text-align:center}.result .big{font-size:46px;font-weight:900;margin:8px 0}
+.how{font-size:13px;line-height:1.7;opacity:.9}
+</style></head><body><div class="wrap">
+<h1>🐱 ねこサバイバル</h1><div class="sub">Cat Survival — how many days can you live?</div>
+
+<div class="card scene"><div class="weather" id="weather">☀️ 晴れ</div>
+<div class="cat" id="cat">🐱</div><div class="dayline"><span id="day">1</span>日目　<span id="phase">🌅 朝</span></div>
+<div id="statusMsg" style="min-height:24px;font-weight:700">今日も元気に生きのびよう！</div></div>
+
+<div class="card">
+<div class="bar-row"><span class="lbl">❤️ HP <b id="hpNum"></b></span><div class="bar"><i id="hpBar"></i></div></div>
+<div class="bar-row"><span class="lbl">🍗 おなか <b id="foodNum"></b></span><div class="bar"><i id="foodBar"></i></div></div>
+<div class="bar-row"><span class="lbl">⚡ 元気 <b id="energyNum"></b></span><div class="bar"><i id="energyBar"></i></div></div>
+<div class="bar-row"><span class="lbl">😻 ごきげん <b id="moodNum"></b></span><div class="bar"><i id="moodBar"></i></div></div>
+<div class="ap">行動ポイント：<span id="ap">●●●</span></div>
+<div class="actions" id="actions">
+<button class="act" data-act="food">🍗 ごはん探し<small>おなか回復。たまに大漁！</small></button>
+<button class="act" data-act="explore">🧭 たんけん<small>何か見つかるかも。少し疲れる</small></button>
+<button class="act" data-act="play">🧶 あそぶ<small>ごきげんUP、HPも少し回復</small></button>
+<button class="act" data-act="sleep">💤 ねむる<small>元気とHPを回復</small></button>
+</div></div>
+
+<section id="result" class="card result hidden"><div style="font-size:56px">🌈</div><h2>サバイバル終了…</h2>
+<div class="big" id="finalDays"></div><p id="rank"></p><p id="finalStats"></p>
+<button class="primary" id="restartBtn">🔁 もう一度あそぶ</button></section>
+
+<div class="card"><b>📜 きろく</b><div class="log" id="log"></div></div>
+<div class="card how"><b>あそび方</b>：1日に3回行動できるよ。おなかや元気が0になるとHPが減っちゃう。天気やランダムイベントに気をつけて、できるだけ長く生きのびよう！</div>
+</div>
+<script>
+"use strict";
+var WEATHERS=[
+ {icon:"☀️",name:"晴れ",food:5,msg:"ぽかぽか陽気。ごはんが見つかりやすい！"},
+ {icon:"🌧️",name:"雨",food:-5,msg:"雨でびしょぬれ…ごはん探しが大変。"},
+ {icon:"🌤️",name:"くもり",food:0,msg:"ふつうの一日。"},
+ {icon:"❄️",name:"雪",food:-8,msg:"さむい！おなかが早く減る。"},
+ {icon:"🌪️",name:"あらし",food:-10,msg:"あらし！外は危険かも…"}
+];
+var EXPLORE=[
+ ["🦋 ちょうちょを追いかけて、楽しくなった！",{mood:14}],
+ ["🏠 優しいおうちの人がごはんをくれた！",{food:22,mood:8}],
+ ["🐟 川でお魚をゲット！",{food:26}],
+ ["🌿 薬草を見つけて、傷がよくなった。",{hp:14}],
+ ["🐶 犬に追いかけられて逃げた！疲れた…",{energy:-14,mood:-6}],
+ ["🕳️ 穴に落ちて、少しけがをした…",{hp:-10}],
+ ["💎 きらきら光る石を見つけた。ごきげん！",{mood:18}],
+ ["何もなかった。のんびりお散歩した。",{mood:5,energy:-4}]
+];
+var NIGHT_EVENTS=[
+ ["🌙 静かな夜。ぐっすり眠れた。",{hp:6,energy:10}],
+ ["🦉 フクロウの声で目が覚めた…",{energy:-8}],
+ ["⭐ 流れ星を見た！いいことありそう。",{mood:12}],
+ ["🐭 夜中にねずみを捕まえて食べた！",{food:16}],
+ ["🥶 夜が冷えて、体が冷えた…",{hp:-7}]
+];
+var s;
+function rand(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function clamp(v){return Math.max(0,Math.min(100,v));}
+function $(id){return document.getElementById(id);}
+function log(t){var d=document.createElement("div");d.textContent=t;var l=$("log");l.prepend(d);}
+function newGame(){
+  s={day:1,ap:3,hp:80,food:65,energy:80,mood:60,weather:WEATHERS[0],over:false,actions:0};
+  $("log").innerHTML="";$("result").classList.add("hidden");
+  document.body.classList.remove("night");
+  log("🐱 ねこのサバイバルが始まった！");
+  newDay(true);render();
+}
+function newDay(first){
+  s.weather=pick(WEATHERS);s.ap=3;
+  if(!first){log("— "+s.day+"日目 "+s.weather.icon+" "+s.weather.name+" — "+s.weather.msg);}
+  else log(s.weather.icon+" "+s.weather.name+"："+s.weather.msg);
+  $("statusMsg").textContent=s.weather.msg;
+}
+function applyFx(fx){for(var k in fx){s[k]=clamp(s[k]+fx[k]);}}
+function act(kind){
+  if(s.over||s.ap<=0)return;
+  s.ap--;s.actions++;
+  var cat=$("cat");cat.classList.remove("bounce");void cat.offsetWidth;cat.classList.add("bounce");
+  if(kind==="food"){
+    var gain=rand(16,30)+s.weather.food;
+    if(Math.random()<0.15){gain+=22;log("🎣 大漁！ごはんをたくさん見つけた！（おなか+"+gain+"）");}
+    else if(gain<8){log("🍂 ごはんが少ししか見つからなかった…（おなか+"+Math.max(gain,4)+"）");gain=Math.max(gain,4);}
+    else log("🍗 ごはんを見つけた！（おなか+"+gain+"）");
+    s.food=clamp(s.food+gain);s.energy=clamp(s.energy-6);
+  }else if(kind==="explore"){
+    var e=pick(EXPLORE);log(e[0]);applyFx(e[1]);s.energy=clamp(s.energy-10);s.food=clamp(s.food-6);
+  }else if(kind==="play"){
+    log("🧶 毛糸玉でたくさん遊んだ！ごきげんUP");s.mood=clamp(s.mood+16);s.hp=clamp(s.hp+4);s.energy=clamp(s.energy-8);s.food=clamp(s.food-5);
+  }else if(kind==="sleep"){
+    log("💤 丸くなって眠った。元気回復！");s.energy=clamp(s.energy+30);s.hp=clamp(s.hp+8);s.food=clamp(s.food-8);
+  }
+  // survival drain after each action
+  s.food=clamp(s.food-4);
+  if(s.food<=0){s.hp=clamp(s.hp-9);log("😿 おなかぺこぺこでHPが減った…");}
+  if(s.energy<=0){s.hp=clamp(s.hp-7);log("😿 疲れすぎてHPが減った…");}
+  if(s.mood>=80&&s.food>30)s.hp=clamp(s.hp+2);
+  if(s.hp<=0){gameOver();render();return;}
+  if(s.ap<=0)endDay();
+  render();
+}
+function endDay(){
+  document.body.classList.add("night");
+  $("phase").textContent="🌙 夜";
+  var e=pick(NIGHT_EVENTS);log(e[0]);applyFx(e[1]);
+  s.food=clamp(s.food-12);s.energy=clamp(s.energy+22);
+  if(s.food<=0){s.hp=clamp(s.hp-8);log("😿 夜中におなかが空いてHPが減った…");}
+  render();
+  if(s.hp<=0){setTimeout(gameOver,600);return;}
+  setTimeout(function(){
+    s.day++;document.body.classList.remove("night");$("phase").textContent="🌅 朝";
+    // difficulty: hungrier as days pass
+    if(s.day%5===0){log("⚠️ "+s.day+"日目！だんだん過酷になってきた…");}
+    newDay(false);render();
+  },900);
+}
+function gameOver(){
+  if(s.over)return;s.over=true;
+  $("result").classList.remove("hidden");
+  $("finalDays").textContent=s.day+"日 生きのびた！";
+  $("rank").textContent=s.day>=21?"👑 伝説のサバイバルねこ！":s.day>=14?"🌟 たくましい野良ねこ！":s.day>=8?"😺 りっぱに生きのびたね":"🌱 次はもっと長く生きよう！";
+  $("finalStats").textContent="行動した回数："+s.actions+"回";
+  log("🌈 "+s.day+"日目でサバイバル終了。おつかれさま！");
+  render();
+}
+function bar(id,num,val){$(id).style.width=val+"%";$(num).textContent=Math.round(val);}
+function render(){
+  $("day").textContent=s.day;
+  $("weather").textContent=s.weather.icon+" "+s.weather.name;
+  bar("hpBar","hpNum",s.hp);bar("foodBar","foodNum",s.food);bar("energyBar","energyNum",s.energy);bar("moodBar","moodNum",s.mood);
+  $("ap").textContent="●".repeat(Math.max(s.ap,0))+"○".repeat(3-Math.max(s.ap,0));
+  $("cat").textContent=s.hp<=25?"🙀":s.food<=20?"😿":s.mood>=75?"😻":s.energy<=20?"😴":"🐱";
+  var btns=document.querySelectorAll("#actions button");
+  btns.forEach(function(b){b.disabled=s.over||s.ap<=0;});
+  if(!s.over)$("statusMsg").textContent=s.food<=20?"おなかぺこぺこ…ごはんを探そう！":s.energy<=20?"眠い…ねむろう。":s.hp<=30?"HPが少ない！休んで回復しよう。":s.weather.msg;
+}
+document.querySelectorAll("#actions button").forEach(function(b){b.onclick=function(){act(b.dataset.act);};});
+$("restartBtn").onclick=newGame;
+newGame();
+</script></body></html>

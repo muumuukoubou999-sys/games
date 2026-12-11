@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Space Miner Tycoon</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:radial-gradient(circle at 50% 20%,#312e81,#020617 70%);color:#e0e7ff;min-height:100vh;text-align:center;padding:14px;overflow-x:hidden}
+h1{margin:4px 0 0;font-size:clamp(30px,8vw,52px);color:#facc15;text-shadow:0 3px 0 #7c2d12}.sub{font-weight:700;opacity:.92;margin:2px 0 10px}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.pill{background:#ffffff1c;border:1px solid #ffffff33;padding:9px 14px;border-radius:999px;font-weight:900}
+#rock{font-size:clamp(110px,34vw,170px);background:none;border:0;cursor:pointer;line-height:1.15;transition:transform .08s;filter:drop-shadow(0 0 24px #38bdf8)}#rock:active{transform:scale(.92) rotate(-3deg)}
+#float{height:30px;font-size:24px;font-weight:900;color:#7dd3fc}
+.goalbar{height:16px;background:#1e293b;border-radius:99px;overflow:hidden;max-width:540px;margin:8px auto}#goalfill{height:100%;background:linear-gradient(90deg,#38bdf8,#facc15);width:0%;transition:width .3s}
+.shop{display:grid;gap:10px;max-width:540px;margin:14px auto}
+.shop button{border:0;border-radius:16px;padding:15px;font-size:17px;font-weight:900;text-align:left;background:#e0e7ff;color:#1e1b4b;cursor:pointer;box-shadow:0 4px 0 #6366f1}.shop button:disabled{opacity:.45}.shop small{display:block;font-weight:700;opacity:.75}
+.btn{background:#facc15;color:#713f12;border:0;padding:13px 26px;border-radius:999px;font-size:18px;font-weight:900;cursor:pointer}
+#msg{font-size:20px;font-weight:900;min-height:28px;color:#fde68a}
+</style></head><body>
+<h1>🚀 Space Miner Tycoon</h1><p class="sub">Minero espacial — Tap the asteroid, buy upgrades, reach 5,000 gems!</p>
+<div class="bar"><span class="pill">💎 <span id="gems">0</span> gems</span><span class="pill">⛏️ <span id="perTap">1</span>/tap</span><span class="pill">🤖 <span id="perSec">0</span>/sec</span><span class="pill">⏰ <span id="time">0</span>s</span></div>
+<div class="goalbar"><div id="goalfill"></div></div><div>Goal / Meta: <b id="goalText">0 / 5,000 💎</b></div>
+<button id="rock" aria-label="Mine asteroid">☄️</button><div id="float">Tap to mine! ¡Toca para minar!</div>
+<div class="shop" id="shop"></div><div id="msg"></div>
+<button class="btn" id="restart">↻ Restart / Reiniciar</button>
+<script>
+var GOAL=5000,gems,total,perTap,perSec,seconds,won,timer;
+var upgrades=[
+{id:'drill',icon:'⛏️',name:'Better Drill',desc:'+1 gem per tap',base:25,count:0,apply:function(){perTap+=1}},
+{id:'bot',icon:'🤖',name:'Mining Robot',desc:'+2 gems per second',base:60,count:0,apply:function(){perSec+=2}},
+{id:'laser',icon:'🔫',name:'Laser Cutter',desc:'+5 gems per tap',base:250,count:0,apply:function(){perTap+=5}},
+{id:'ship',icon:'🛸',name:'Cargo Ship',desc:'+15 gems per second',base:600,count:0,apply:function(){perSec+=15}},
+{id:'planet',icon:'🪐',name:'Buy a Planet',desc:'+60 gems per second',base:2000,count:0,apply:function(){perSec+=60}}];
+function cost(u){return Math.round(u.base*Math.pow(1.55,u.count))}
+function render(){document.getElementById('gems').textContent=Math.floor(gems);document.getElementById('perTap').textContent=perTap;document.getElementById('perSec').textContent=perSec;document.getElementById('time').textContent=seconds;
+document.getElementById('goalfill').style.width=Math.min(100,total/GOAL*100)+'%';document.getElementById('goalText').textContent=Math.floor(total)+' / '+GOAL+' 💎';
+var shop=document.getElementById('shop');shop.innerHTML='';
+upgrades.forEach(function(u){var b=document.createElement('button');b.disabled=gems<cost(u);
+b.innerHTML=u.icon+' '+u.name+' ×'+u.count+' — 💎'+cost(u)+'<small>'+u.desc+'</small>';
+b.onclick=function(){if(gems<cost(u))return;gems-=cost(u);u.count++;u.apply();document.getElementById('msg').textContent=u.icon+' '+u.name+' upgraded!';render()};shop.appendChild(b)});
+if(!won&&total>=GOAL){won=true;document.getElementById('msg').textContent='🏆 TYCOON! 5,000 gems in '+seconds+'s! ¡Felicidades! Keep mining or Restart.'}}
+function gain(n){gems+=n;total+=n;render()}
+document.getElementById('rock').onclick=function(){gain(perTap);document.getElementById('float').textContent='+'+perTap+' 💎'};
+function start(){gems=0;total=0;perTap=1;perSec=0;seconds=0;won=false;upgrades.forEach(function(u){u.count=0});
+document.getElementById('msg').textContent='';document.getElementById('float').textContent='Tap to mine! ¡Toca para minar!';
+clearInterval(timer);timer=setInterval(function(){seconds++;if(perSec>0){gems+=perSec;total+=perSec}render()},1000);render()}
+document.getElementById('restart').onclick=start;start();
+</script></body></html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>コージー・ダイス屋さん | Cozy Dice Shop</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;background:linear-gradient(160deg,#fff3d6,#ffd9a0 55%,#ffb38a);color:#4a2c14;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:16px 14px 32px}
+h1{margin:6px 0 2px;font-size:30px;text-align:center;letter-spacing:.02em}
+.sub{text-align:center;opacity:.75;font-size:13px;margin-bottom:14px}
+.card{background:rgba(255,255,255,.92);border-radius:20px;padding:16px;box-shadow:0 8px 24px rgba(120,60,0,.18);margin-bottom:12px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;font-weight:700;font-size:15px}
+.stats span{background:#fff1d6;border-radius:999px;padding:6px 12px}
+.order{text-align:center}
+.face{font-size:52px;line-height:1}
+.order h2{margin:8px 0 4px;font-size:21px}
+.order p{margin:4px 0;opacity:.85}
+.reward{color:#b96a00;font-weight:800}
+.dice{display:flex;gap:10px;justify-content:center;margin:16px 0;min-height:76px;flex-wrap:wrap}
+.die{width:72px;height:72px;background:#fff;border:3px solid #e8a34c;border-radius:16px;display:grid;place-items:center;font-size:44px;box-shadow:0 4px 0 #e8a34c}
+.die.rolling{animation:shake .45s ease}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg) translateY(-6px)}75%{transform:rotate(8deg) translateY(2px)}}
+.msg{text-align:center;min-height:44px;font-weight:700;font-size:16px}
+button{font:inherit;font-weight:800;border:0;border-radius:16px;padding:15px 14px;min-height:54px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px}.row button{flex:1}
+.primary{background:#ff8a3d;color:#fff;box-shadow:0 5px 0 #d96a1e;font-size:18px}
+.secondary{background:#ffe4bd;color:#7a4510;box-shadow:0 5px 0 #e8c48f}
+.ghost{background:#eee;color:#666}
+.upgrade{display:block;width:100%;text-align:left;margin:10px 0;background:#fff7e8;border:2px solid #f0c078;color:#4a2c14}
+.upgrade small{display:block;font-weight:400;opacity:.8;margin-top:3px}
+.hidden{display:none!important}
+.progress{height:10px;background:#f3ddba;border-radius:99px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;background:#ff8a3d;transition:width .3s}
+.result{text-align:center}.result .big{font-size:44px;font-weight:900;margin:8px 0}
+.how{font-size:13px;line-height:1.7;opacity:.85}
+</style></head><body><div class="wrap">
+<h1>🎲 コージー・ダイス屋さん</h1><div class="sub">Cozy Dice Shop — roll, craft &amp; sell!</div>
+
+<div class="card stats"><span>📅 <b id="day">1</b>日目 / 7日</span><span>🪙 <b id="coins">0</b></span><span>⭐ 評判 <b id="rep">0</b></span><span>🎲 <b id="diceCount">3</b>個</span></div>
+
+<section id="play" class="card">
+  <div class="order"><div class="face" id="face">🧑‍🎨</div><h2 id="custName">お客さん</h2>
+  <p id="orderText"></p><p class="reward" id="rewardText"></p>
+  <p style="font-size:13px">お客さん <b id="custIdx">1</b> / 5　・　振り直し残り <b id="rerolls">2</b>回</p>
+  <div class="progress"><i id="bar" style="width:0%"></i></div></div>
+  <div class="dice" id="dice"></div>
+  <div class="msg" id="msg">「ダイスを振る」を押して、注文に合う目を出そう！</div>
+  <div class="row"><button class="primary" id="rollBtn">🎲 ダイスを振る</button></div>
+  <div class="row" style="margin-top:10px"><button class="secondary" id="sellBtn" disabled>💰 売る</button><button class="ghost" id="skipBtn">見送る →</button></div>
+</section>
+
+<section id="shop" class="card hidden"><h2 style="text-align:center;margin:4px 0">🌙 1日おわり！工房アップグレード</h2>
+<p style="text-align:center" id="daySummary"></p><div id="upgrades"></div>
+<button class="primary" id="nextDayBtn" style="width:100%">次の日へ →</button></section>
+
+<section id="result" class="card result hidden"><div style="font-size:56px">🏆</div><h2>7日間の営業おわり！</h2>
+<div class="big" id="finalCoins"></div><p id="rank"></p><p id="finalStats"></p>
+<button class="primary" id="restartBtn" style="width:100%">🔁 もう一度あそぶ</button></section>
+
+<div class="card how"><b>あそび方</b>：注文に合う目が出たら「売る」でコインGET。合わなければ振り直し（回数制限あり）か見送り。1日5人のお客さん、7日間でどれだけ稼げる？夜はコインで工房を強化しよう。</div>
+</div>
+<script>
+"use strict";
+var FACES=["⚀","⚁","⚂","⚃","⚄","⚅"];
+var CUSTOMERS=[["🧑‍🎨","絵描きさん"],["🧙","魔法使い"],["👵","おばあちゃん"],["🧑‍🚀","宇宙飛行士"],["🐰","うさぎさん"],["🧑‍🍳","コックさん"],["🦊","きつね商人"],["👧","女の子"],["🧔","海賊船長"],["🧚","妖精さん"]];
+var ORDERS=[
+ {t:function(n){return "合計が "+n+" 以上ほしいな";},make:function(d){var n=6+d*2+rand(0,4);return{need:n,test:function(a){return sum(a)>=n;}};},base:18},
+ {t:function(){return "ゾロ目（同じ目が2つ以上）がほしい！";},make:function(){return{test:function(a){return a.some(function(v,i){return a.indexOf(v)!==i;});}};},base:26},
+ {t:function(){return "6の目を1つ以上入れて！";},make:function(){return{test:function(a){return a.indexOf(6)>=0;}};},base:22},
+ {t:function(){return "全部ちがう目がいいな";},make:function(){return{test:function(a){return new Set(a).size===a.length;}};},base:24},
+ {t:function(){return "偶数の目を2つ以上ちょうだい";},make:function(){return{test:function(a){return a.filter(function(v){return v%2===0;}).length>=2;}};},base:20},
+ {t:function(n){return "合計がちょうど "+n+" になるのが理想！";},make:function(d){var n=rand(5,5+d*3);return{need:n,test:function(a){return sum(a)===n;}};},base:34},
+ {t:function(){return "1の目が入ったダイスがほしい（縁起物！）";},make:function(){return{test:function(a){return a.indexOf(1)>=0;}};},base:20}
+];
+var UPGRADES=[
+ {id:"die",icon:"🎲",name:"ダイスを1個追加",desc:"振るダイスが増えて注文を満たしやすくなる",cost:60,can:function(s){return s.dice<5;},apply:function(s){s.dice++;}},
+ {id:"reroll",icon:"🔄",name:"振り直し +1回",desc:"お客さん1人につき振り直せる回数が増える",cost:40,can:function(s){return s.maxReroll<5;},apply:function(s){s.maxReroll++;}},
+ {id:"price",icon:"💎",name:"高級仕上げ",desc:"すべての売上 +30%",cost:70,can:function(s){return s.priceMul<2;},apply:function(s){s.priceMul+=0.3;}},
+ {id:"rep",icon:"⭐",name:"看板を新しくする",desc:"評判 +3（お客さんの報酬アップ）",cost:35,can:function(){return true;},apply:function(s){s.rep+=3;}}
+];
+var s;
+function rand(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function sum(a){return a.reduce(function(x,y){return x+y;},0);}
+function $(id){return document.getElementById(id);}
+function newGame(){s={day:1,coins:0,rep:0,dice:3,maxReroll:2,priceMul:1,cust:0,sold:0,dayCoins:0,bought:{}};startDay();}
+function startDay(){s.cust=0;s.dayCoins=0;$("shop").classList.add("hidden");$("result").classList.add("hidden");$("play").classList.remove("hidden");nextCustomer();}
+function nextCustomer(){
+  if(s.cust>=5){endDay();return;}
+  var c=CUSTOMERS[rand(0,CUSTOMERS.length-1)],o=ORDERS[rand(0,ORDERS.length-1)];
+  var made=o.make(s.dice);
+  s.order={test:made.test,text:o.t(made.need),reward:Math.round((o.base+s.day*3+s.rep*2)*s.priceMul)};
+  s.rolled=null;s.rerolls=s.maxReroll;
+  $("face").textContent=c[0];$("custName").textContent=c[1];
+  $("orderText").textContent="「"+s.order.text+"」";
+  $("rewardText").textContent="報酬 🪙 "+s.order.reward;
+  $("msg").textContent="「ダイスを振る」を押して、注文に合う目を出そう！";
+  $("sellBtn").disabled=true;$("rollBtn").disabled=false;$("rollBtn").textContent="🎲 ダイスを振る";
+  renderDice(null);renderStats();
+}
+function renderStats(){$("day").textContent=s.day;$("coins").textContent=s.coins;$("rep").textContent=s.rep;$("diceCount").textContent=s.dice;$("custIdx").textContent=Math.min(s.cust+1,5);$("rerolls").textContent=s.rerolls;$("bar").style.width=(s.cust/5*100)+"%";}
+function renderDice(vals){
+  var box=$("dice");box.innerHTML="";
+  for(var i=0;i<s.dice;i++){var d=document.createElement("div");d.className="die"+(vals?" rolling":"");d.textContent=vals?FACES[vals[i]-1]:"？";box.appendChild(d);}
+}
+$("rollBtn").onclick=function(){
+  if(s.rolled&&s.rerolls<=0)return;
+  if(s.rolled)s.rerolls--;
+  s.rolled=[];for(var i=0;i<s.dice;i++)s.rolled.push(rand(1,6));
+  renderDice(s.rolled);
+  var ok=s.order.test(s.rolled);
+  $("sellBtn").disabled=!ok;
+  $("msg").textContent=ok?"✨ 注文ぴったり！（合計 "+sum(s.rolled)+"）「売る」でコインGET！":"うーん、注文に合わない…（合計 "+sum(s.rolled)+"）"+(s.rerolls>0?"振り直せるよ":"振り直し切れ…見送ろう");
+  $("rollBtn").textContent="🔄 振り直す（残り"+s.rerolls+"回）";
+  $("rollBtn").disabled=s.rerolls<=0;
+  renderStats();
+};
+$("sellBtn").onclick=function(){
+  if(!s.rolled||!s.order.test(s.rolled))return;
+  s.coins+=s.order.reward;s.dayCoins+=s.order.reward;s.sold++;s.rep++;s.cust++;
+  nextCustomer();renderStats();
+};
+$("skipBtn").onclick=function(){s.cust++;nextCustomer();renderStats();};
+function endDay(){
+  $("play").classList.add("hidden");
+  if(s.day>=7){showResult();return;}
+  $("shop").classList.remove("hidden");
+  $("daySummary").textContent=s.day+"日目の売上 🪙 "+s.dayCoins+"　／　所持 🪙 "+s.coins;
+  var box=$("upgrades");box.innerHTML="";
+  UPGRADES.forEach(function(u){
+    var b=document.createElement("button");b.className="upgrade";
+    b.innerHTML=u.icon+" <b>"+u.name+"</b>　🪙 "+u.cost+"<small>"+u.desc+"</small>";
+    b.disabled=s.coins<u.cost||!u.can(s);
+    b.onclick=function(){if(s.coins<u.cost||!u.can(s))return;s.coins-=u.cost;u.apply(s);b.disabled=true;b.innerHTML="✅ "+u.name+" 購入済み！";renderStats();$("daySummary").textContent="所持 🪙 "+s.coins+"（ほかも買えるよ）";};
+    box.appendChild(b);
+  });
+  renderStats();
+}
+$("nextDayBtn").onclick=function(){s.day++;startDay();};
+function showResult(){
+  $("result").classList.remove("hidden");
+  $("finalCoins").textContent="🪙 "+s.coins;
+  $("rank").textContent=s.coins>=700?"👑 伝説のダイス職人！":s.coins>=500?"🌟 人気店の店主！":s.coins>=320?"😊 いいお店になったね":"🌱 まだまだこれから！";
+  $("finalStats").textContent="売れたダイス "+s.sold+"個 ／ 評判 ⭐ "+s.rep;
+  renderStats();
+}
+$("restartBtn").onclick=newGame;
+newGame();
+</script></body></html>

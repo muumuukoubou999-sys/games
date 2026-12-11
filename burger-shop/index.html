@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Burger Rush!</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(#f97316,#facc15);color:#431407;min-height:100vh;text-align:center;padding:14px}
+h1{margin:4px 0 0;font-size:clamp(32px,9vw,54px);color:#fff;text-shadow:0 3px 0 #9a3412}.sub{font-weight:800;color:#7c2d12;margin:2px 0 10px}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.pill{background:#fff;padding:8px 14px;border-radius:999px;font-weight:900;box-shadow:0 3px 0 #0003}
+.card{max-width:520px;margin:14px auto;background:#fffbeb;border-radius:20px;padding:14px;box-shadow:0 8px 20px #0003}
+#order{font-size:clamp(19px,5vw,26px);font-weight:900;line-height:1.5}#stack{font-size:34px;min-height:52px;background:#ffedd5;border-radius:14px;padding:8px;word-break:break-all}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:520px;margin:12px auto}
+.grid button{border:0;border-radius:16px;padding:14px 4px;font-size:17px;font-weight:900;background:#fff;cursor:pointer;box-shadow:0 4px 0 #0003}.grid button:active{transform:translateY(3px)}
+.grid span{display:block;font-size:30px}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{border:0;padding:15px 26px;border-radius:999px;font-size:20px;font-weight:900;cursor:pointer;color:#fff;background:#16a34a;box-shadow:0 5px 0 #14532d}.btn:active{transform:translateY(3px)}
+.btn.red{background:#dc2626;box-shadow:0 5px 0 #7f1d1d}.btn.dark{background:#431407;box-shadow:0 5px 0 #000}
+#msg{font-size:22px;font-weight:900;min-height:32px;color:#7c2d12}
+#timebar{height:14px;background:#fff;border-radius:99px;overflow:hidden;max-width:520px;margin:10px auto}#timefill{height:100%;background:#16a34a;width:100%;transition:width .25s}
+</style></head><body>
+<h1>🍔 Burger Rush!</h1><p class="sub">¡A cocinar! Build the order before time runs out.</p>
+<div class="bar"><span class="pill">⏰ <span id="time">60</span>s</span><span class="pill">💰 $<span id="money">0</span></span><span class="pill">Served: <span id="served">0</span></span><span class="pill">Best: $<span id="best">0</span></span></div>
+<div id="timebar"><div id="timefill"></div></div>
+<div class="card"><div>🧾 ORDER / PEDIDO</div><div id="order"></div><div style="margin-top:8px">Your burger / Tu hamburguesa:</div><div id="stack">—</div></div>
+<div class="grid" id="grid"></div>
+<div id="msg">Tap Start!</div>
+<div class="actions"><button class="btn" id="serve">✅ Serve / Servir</button><button class="btn red" id="clear">🗑 Clear</button><button class="btn dark" id="restart">▶ Start / Restart</button></div>
+<script>
+var ING=[['bun','🍞','Bun'],['patty','🥩','Patty'],['cheese','🧀','Cheese'],['lettuce','🥬','Lettuce'],['tomato','🍅','Tomato'],['egg','🍳','Egg']];
+var emoji={},label={};ING.forEach(function(x){emoji[x[0]]=x[1];label[x[0]]=x[2]});
+var order=[],stack=[],money=0,served=0,time=60,timer=null,playing=false,best=+localStorage.getItem('burgerBest')||0;
+var grid=document.getElementById('grid');
+ING.forEach(function(x){var b=document.createElement('button');b.innerHTML='<span>'+x[1]+'</span>'+x[2];b.onclick=function(){if(!playing)return;stack.push(x[0]);render()};grid.appendChild(b)});
+function newOrder(){var n=2+Math.floor(Math.random()*3);order=['bun'];for(var i=0;i<n;i++)order.push(ING[1+Math.floor(Math.random()*5)][0]);order.push('bun');stack=[]}
+function render(){document.getElementById('time').textContent=time;document.getElementById('money').textContent=money;document.getElementById('served').textContent=served;document.getElementById('best').textContent=best;
+document.getElementById('timefill').style.width=(time/60*100)+'%';document.getElementById('timefill').style.background=time<=10?'#dc2626':'#16a34a';
+document.getElementById('order').textContent=order.map(function(x){return emoji[x]+' '+label[x]}).join(' → ')||'—';
+document.getElementById('stack').textContent=stack.map(function(x){return emoji[x]}).join(' ')||'—'}
+function msg(t){document.getElementById('msg').textContent=t}
+document.getElementById('serve').onclick=function(){if(!playing)return;
+if(stack.join(',')===order.join(',')){var pay=order.length*3+Math.ceil(time/10);money+=pay;served++;msg('🎉 Perfect! +$'+pay+' ¡Muy bien!');newOrder()}
+else{money=Math.max(0,money-5);msg('❌ Wrong order! -$5 ¡Pedido incorrecto!');stack=[]}render()};
+document.getElementById('clear').onclick=function(){stack=[];render()};
+document.getElementById('restart').onclick=function(){clearInterval(timer);money=0;served=0;time=60;playing=true;newOrder();msg('Go! ¡Vamos!');render();
+timer=setInterval(function(){time--;render();if(time<=0){clearInterval(timer);playing=false;if(money>best){best=money;localStorage.setItem('burgerBest',best)}msg('🏁 Time up! You earned $'+money+' — ¡Fin!');render()}},1000)};
+render();
+</script></body></html>

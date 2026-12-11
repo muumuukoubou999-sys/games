@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Farm Harvest — Cosecha en la granja</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#7ec8e3,#cdeac0 55%,#8fbf6f);color:#21351a;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:14px 12px 28px}h1{margin:4px 0 0;font-size:34px;letter-spacing:.5px;text-align:center;color:#fff;text-shadow:0 2px 0 #4a7c3a,0 4px 14px #0003}
+.sub{text-align:center;color:#fff;font-weight:600;margin:2px 0 10px;text-shadow:0 1px 4px #0005}
+.hud{display:flex;gap:8px;justify-content:space-between;margin:10px 0}.card{flex:1;background:#fffdf4;border:2px solid #d9c98a;border-radius:14px;padding:8px 4px;text-align:center;box-shadow:0 3px 0 #0002}.card b{display:block;font-size:20px}.card span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#7a6a3a}
+.tools{display:flex;gap:8px;margin:10px 0}.tool{flex:1;border:3px solid transparent;background:#fff;border-radius:14px;padding:9px 2px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #0002}.tool small{display:block;font-weight:600;color:#777;font-size:11px}.tool.sel{border-color:#f2a81d;background:#fff3cf}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#6b4a2b;padding:10px;border-radius:18px;box-shadow:inset 0 0 0 4px #54381f,0 6px 18px #0003}
+.plot{aspect-ratio:1;border:0;border-radius:12px;background:repeating-linear-gradient(0deg,#8a5f36 0 10px,#7c532d 10px 20px);cursor:pointer;position:relative;color:#fff;font-weight:800;font-size:13px;padding:2px}
+.plot.wet{background:repeating-linear-gradient(0deg,#5d3d22 0 10px,#4e331c 10px 20px)}
+.plot .icon{font-size:34px;line-height:1;display:block;filter:drop-shadow(0 2px 2px #0006)}.plot .tag{position:absolute;left:4px;right:4px;bottom:4px;background:#0008;border-radius:20px;padding:2px;font-size:11px}
+.plot.ready{outline:3px solid #ffd83d;animation:pulse .8s infinite alternate}@keyframes pulse{to{transform:scale(1.04)}}
+.big{width:100%;border:0;border-radius:16px;padding:15px;font-size:19px;font-weight:900;background:#f2a81d;color:#fff;box-shadow:0 5px 0 #b97a08;cursor:pointer;margin-top:12px}.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b97a08}
+.ghost{background:#fff;color:#4a7c3a;box-shadow:0 5px 0 #cbd8c2;font-size:16px;padding:12px}
+.msg{min-height:44px;background:#ffffffcc;border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:650;text-align:center}
+.how{font-size:13px;background:#ffffff99;border-radius:12px;padding:10px 12px;line-height:1.5}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modal.on{display:flex}.box{background:#fffdf4;border-radius:22px;padding:24px;text-align:center;max-width:400px;width:100%}.box h2{margin:0;font-size:30px}.score{font-size:46px;font-weight:950;color:#e08a00;margin:8px}
+</style></head><body><div class="wrap">
+<h1>🌾 Farm Harvest</h1><div class="sub">Cosecha en la granja · Plant · Water · Harvest</div>
+<div class="hud">
+<div class="card"><b id="coins">50</b><span>Coins · Monedas</span></div>
+<div class="card"><b id="day">1 / 30</b><span>Day · Día</span></div>
+<div class="card"><b id="season">Spring</b><span>Season</span></div>
+<div class="card"><b id="harvested">0</b><span>Harvested</span></div>
+</div>
+<div class="tools" id="tools"></div>
+<div class="grid" id="grid"></div>
+<div class="msg" id="msg">Pick a seed, tap soil to plant, water it, then press Next Day.</div>
+<button class="big" id="next">☀️ Next Day · Día siguiente</button>
+<button class="big ghost" id="restart">↻ Restart · Reiniciar</button>
+<p class="how"><b>How to play:</b> Wheat grows in 1 watered day, Tomato in 2, Pumpkin in 3 — bigger crops pay more. Dry crops don't grow. Seasons change every 8 days; in Winter crops need one extra day. Finish Day 30 with as many coins as you can!<br><i>Planta, riega y cosecha. ¡Gana muchas monedas en 30 días!</i></p>
+</div>
+<div class="modal" id="modal"><div class="box"><h2>🏆 Harvest Complete!</h2><div>¡Cosecha completa!</div><div class="score" id="final"></div><p id="rank"></p><button class="big" onclick="start()">▶ Play Again · Jugar otra vez</button></div></div>
+<script>
+"use strict";
+var CROPS={
+ wheat:{name:"Wheat",es:"Trigo",icon:"🌾",sprout:"🌱",cost:5,sell:13,days:1},
+ tomato:{name:"Tomato",es:"Tomate",icon:"🍅",sprout:"🌿",cost:10,sell:28,days:2},
+ pumpkin:{name:"Pumpkin",es:"Calabaza",icon:"🎃",sprout:"🍃",cost:20,sell:58,days:3}
+};
+var SEASONS=[["Spring","Primavera"],["Summer","Verano"],["Autumn","Otoño"],["Winter","Invierno"]];
+var coins,day,harvested,tool,plots,over;
+var $=function(id){return document.getElementById(id)};
+function seasonIdx(){return Math.floor((day-1)/8)%4}
+function needed(c){return CROPS[c].days+(seasonIdx()===3?1:0)}
+function start(){
+ coins=50;day=1;harvested=0;tool="wheat";over=false;
+ plots=[];for(var i=0;i<16;i++)plots.push(null);
+ $("modal").classList.remove("on");renderTools();render();
+ say("Pick a seed, tap soil to plant, water it, then press Next Day.");
+}
+function say(t){$("msg").textContent=t}
+function renderTools(){
+ var h="";
+ Object.keys(CROPS).forEach(function(k){var c=CROPS[k];
+  h+='<button class="tool'+(tool===k?" sel":"")+'" data-k="'+k+'">'+c.icon+" "+c.name+"<small>"+c.es+" · "+c.cost+" coins → "+c.sell+"</small></button>";});
+ h+='<button class="tool'+(tool==="water"?" sel":"")+'" data-k="water">💧 Water<small>Regar · free</small></button>';
+ $("tools").innerHTML=h;
+ Array.prototype.forEach.call(document.querySelectorAll(".tool"),function(b){
+  b.onclick=function(){tool=b.getAttribute("data-k");renderTools();
+   say(tool==="water"?"Tap a planted plot to water it.":"Tap empty soil to plant "+CROPS[tool].name+" for "+CROPS[tool].cost+" coins.");};});
+}
+function render(){
+ $("coins").textContent=coins;$("day").textContent=Math.min(day,30)+" / 30";
+ $("season").textContent=SEASONS[seasonIdx()][0];$("harvested").textContent=harvested;
+ var h="";
+ plots.forEach(function(p,i){
+  if(!p)h+='<button class="plot" data-i="'+i+'"><span class="icon">·</span><span class="tag">empty</span></button>';
+  else{var c=CROPS[p.crop],ready=p.grown>=needed(p.crop);
+   var icon=ready?c.icon:(p.grown===0?"🌱":c.sprout);
+   var tag=ready?"TAP! +"+c.sell:(p.watered?"💧 growing "+p.grown+"/"+needed(p.crop):"dry "+p.grown+"/"+needed(p.crop));
+   h+='<button class="plot'+(p.watered?" wet":"")+(ready?" ready":"")+'" data-i="'+i+'"><span class="icon">'+icon+'</span><span class="tag">'+tag+"</span></button>";}
+ });
+ $("grid").innerHTML=h;
+ Array.prototype.forEach.call(document.querySelectorAll(".plot"),function(b){
+  b.onclick=function(){tap(+b.getAttribute("data-i"));};});
+}
+function tap(i){
+ if(over)return;var p=plots[i];
+ if(p&&p.grown>=needed(p.crop)){ // harvest always on tap
+  coins+=CROPS[p.crop].sell;harvested++;plots[i]=null;
+  say("Harvested "+CROPS[p.crop].name+"! +"+CROPS[p.crop].sell+" coins. ¡Muy bien!");render();return;}
+ if(tool==="water"){
+  if(!p){say("Nothing planted there yet.");return;}
+  if(p.watered){say("Already watered today.");return;}
+  p.watered=true;say("Watered! It will grow tonight. 💧");render();return;}
+ if(p){say("That plot is busy — water it or wait for harvest.");return;}
+ var c=CROPS[tool];
+ if(coins<c.cost){say("Not enough coins for "+c.name+". Harvest something first!");return;}
+ coins-=c.cost;plots[i]={crop:tool,grown:0,watered:false};
+ say("Planted "+c.name+". Now tap 💧 Water, then Next Day.");render();
+}
+$("next").onclick=function(){
+ if(over)return;
+ var grew=0;
+ plots.forEach(function(p){if(p&&p.watered&&p.grown<needed(p.crop)){p.grown++;grew++;}if(p)p.watered=false;});
+ day++;
+ if(day>30){over=true;render();finish();return;}
+ var ready=plots.filter(function(p){return p&&p.grown>=needed(p.crop)}).length;
+ say("Day "+day+" — "+SEASONS[seasonIdx()][0]+" ("+SEASONS[seasonIdx()][1]+"). "+
+   (ready?ready+" crop(s) ready — tap to harvest!":grew?"Crops grew overnight. Water them again!":"Nothing grew. Remember to water!"));
+ render();
+};
+function finish(){
+ $("final").textContent=coins+" coins";
+ $("rank").textContent=coins>=500?"🌟 Master Farmer! / ¡Granjero maestro!":
+  coins>=320?"🥇 Great harvest! / ¡Gran cosecha!":
+  coins>=180?"🥈 Nice farm! / ¡Buena granja!":
+  coins>=80?"🥉 You survived the year. / Sobreviviste el año.":
+  "🌱 Try pumpkins earlier next time! / ¡Inténtalo otra vez!";
+ $("modal").classList.add("on");
+}
+$("restart").onclick=start;
+start();
+</script></body></html>
