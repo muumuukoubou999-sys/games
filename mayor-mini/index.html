@@ -43,6 +43,23 @@ h1 .pink{color:var(--pink)}
 .rules li{background:var(--choice);border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center}
 .rules b{display:block;font-size:20px;color:var(--teal-dark)}
 .rules span{font-size:12px;color:var(--muted);line-height:1.5;display:block;margin-top:2px}
+.howto{font-size:13.5px;line-height:1.8;color:var(--ink);background:var(--choice);border:1px dashed var(--teal);border-radius:14px;padding:12px 14px;margin:0 0 16px}
+.goal{display:flex;gap:10px;align-items:flex-start;background:var(--pink-soft);border:1px solid var(--pink);border-radius:14px;padding:11px 14px;margin:0 0 12px;font-size:13.5px;line-height:1.7}
+.goal .goal-icon{font-size:18px;line-height:1.5}
+.stat{position:relative}
+.stat.bump .value{animation:statPop .5s ease}
+.float-chip{position:absolute;left:50%;top:26px;transform:translateX(-50%);font-weight:800;font-size:15px;pointer-events:none;white-space:nowrap;animation:floatUp 1.15s ease-out forwards;text-shadow:0 1px 0 var(--card);z-index:2}
+#panel-event,#panel-result{animation:fadeUp .38s ease both}
+.rank{animation:rankIn .6s cubic-bezier(.2,1.6,.4,1) both}
+.choice:active{transform:scale(.985)}
+.primary{transition:transform .12s ease,box-shadow .2s ease}
+.primary:hover{box-shadow:0 12px 26px rgba(14,107,92,.42)}
+.ghost{transition:background .15s ease}
+.ghost:hover{background:var(--choice-hover)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes statPop{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,6px)}18%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
+@keyframes rankIn{from{opacity:0;transform:scale(.5) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(0)}}
 .primary{
 display:block;width:100%;border:0;border-radius:16px;padding:16px;
 background:var(--teal);color:#fff;font-size:18px;font-weight:700;letter-spacing:.04em;
@@ -103,7 +120,7 @@ padding:13px;background:transparent;color:var(--teal-dark);font-weight:700;font-
 .history li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.6}
 .history .m{font-weight:800;color:var(--teal-dark);margin-right:6px}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}#panel-event,#panel-result,.rank,.stat.bump .value,.float-chip{animation:none}.float-chip{display:none}}
 </style>
 </head>
 <body>
@@ -157,6 +174,7 @@ padding:13px;background:transparent;color:var(--teal-dark);font-weight:700;font-
 <li><b id="rule2-num">3,000人</b><span id="rule2">スタート時の人口</span></li>
 <li><b id="rule3-num">3つ</b><span id="rule3">人口／予算／支持率</span></li>
 </ul>
+<p class="howto" id="howto">遊び方：毎月1つの課題が出ます。3つの選択肢から1つ選ぶと、人口・予算・支持率がその場で変わります。</p>
 <button class="primary" id="btn-start" type="button">町長に就任する</button>
 <p class="note" id="start-note">毎月、税収などで予算は少し増えますが、高齢化で人口は少しずつ減ります。支持率が15%以下になるか、予算が大きく底をつくと、任期途中で終わってしまいます。</p>
 </div>
@@ -186,6 +204,8 @@ padding:13px;background:transparent;color:var(--teal-dark);font-weight:700;font-
 <div class="dots" id="dots" aria-hidden="true"></div>
 </div>
 
+<div class="goal" id="goal-banner"><span class="goal-icon" aria-hidden="true">🎯</span><span id="goal-text">目標：10か月を乗り切ること。支持率15%以下・予算−500万円以下で任期は終了。3つの数字のバランスを保とう！</span></div>
+
 <div class="card" id="panel-event">
 <div class="who">
 <div class="avatar" id="ev-avatar" aria-hidden="true">桜</div>
@@ -209,6 +229,8 @@ padding:13px;background:transparent;color:var(--teal-dark);font-weight:700;font-
 <h2 id="history-title">これまでの決断</h2>
 <ol id="history"></ol>
 </div>
+
+<button class="ghost" id="btn-restart" type="button">はじめからやり直す</button>
 </section>
 
 <!-- 結果画面 -->
@@ -288,6 +310,9 @@ rule2Num: "3,000人", rule2: "スタート時の人口",
 rule3Num: "3つ", rule3: "人口／予算／支持率",
 startBtn: "町長に就任する",
 startNote: "毎月、税収などで予算は少し増えますが、高齢化で人口は少しずつ減ります。支持率が15%以下になるか、予算が大きく底をつくと、任期途中で終わってしまいます。",
+goal: "目標：10か月を乗り切ること。支持率15%以下・予算−500万円以下で任期は終了。3つの数字のバランスを保とう！",
+howTo: "遊び方：毎月1つの課題が出ます。3つの選択肢から1つ選ぶと、人口・予算・支持率がその場で変わります。",
+restart: "はじめからやり直す",
 statsLabel: "町の状態",
 pop: "人口", bud: "予算", sup: "支持率",
 popUnit: "人", budUnit: "万円", supUnit: "%",
@@ -335,6 +360,9 @@ rule2Num: "3,000", rule2: "starting population",
 rule3Num: "3", rule3: "population / budget / approval",
 startBtn: "Take office as mayor",
 startNote: "Each month the budget grows a little from tax revenue, but the population slowly declines as residents age. If approval falls to 15% or below, or the budget runs deeply into the red, your term ends early.",
+goal: "Goal: survive all 10 months. Your term ends if approval falls to 15% or the budget reaches −¥5,000k. Keep all three numbers healthy!",
+howTo: "How to play: Each month brings one issue. Pick 1 of 3 choices and watch population, budget, and approval change right away.",
+restart: "Restart from month 1",
 statsLabel: "Town status",
 pop: "Population", bud: "Budget", sup: "Approval",
 popUnit: "", budUnit: "×¥10k", supUnit: "%",
@@ -389,6 +417,9 @@ $("rule3-num").textContent = t.rule3Num;
 $("rule3").textContent = t.rule3;
 $("btn-start").textContent = t.startBtn;
 $("start-note").textContent = t.startNote;
+$("goal-text").textContent = t.goal;
+$("howto").textContent = t.howTo;
+$("btn-restart").textContent = t.restart;
 $("stats").setAttribute("aria-label", t.statsLabel);
 $("label-pop").textContent = t.pop;
 $("label-bud").textContent = t.bud;
@@ -751,7 +782,7 @@ var evText = eventTextFor(idx);
 currentPanel = "event";
 $("panel-result").hidden = true;
 $("panel-event").hidden = false;
-$("ev-avatar").textContent = evText.name.charAt(0);
+$("ev-avatar").textContent = ev.avatar || evText.name.charAt(0);
 $("ev-name").textContent = evText.name;
 $("ev-role").textContent = evText.role;
 $("ev-title").textContent = evText.title;
@@ -791,6 +822,29 @@ renderStats();
 $("btn-next").textContent = pendingNext? t.seeResults: t.next;
 }
 
+// 選択直後のフィードバック：ステータスカードを弾ませ、増減チップを浮かび上がらせる
+function showDeltaFeedback(d){
+var cards = document.querySelectorAll("#stats .stat");
+var items = [
+{ v: d.pop, unit: t.popUnit },
+{ v: d.bud, unit: t.budUnit },
+{ v: d.sup, unit: t.supUnit }
+];
+items.forEach(function(it, i){
+var card = cards[i];
+if (!card) return;
+card.classList.remove("bump");
+void card.offsetWidth; // アニメーションを再トリガーする
+card.classList.add("bump");
+if (it.v === 0) return;
+var chip = document.createElement("span");
+chip.className = "float-chip " + (it.v > 0? "up": "down");
+chip.textContent = (it.v > 0? "+": "") + fmt(it.v) + (it.unit? " " + it.unit: "");
+card.appendChild(chip);
+setTimeout(function(){ chip.remove(); }, 1250);
+});
+}
+
 function choose(eventIdx, choiceIdx){
 var c = EVENTS[eventIdx].choices[choiceIdx];
 var d = {
@@ -812,6 +866,7 @@ else if (turn >= 10) over = "finish";
 pendingNext = over;
 lastChoice = { eventIdx: eventIdx, choiceIdx: choiceIdx, deltas: d};
 renderResultPanel();
+showDeltaFeedback(d);
 $("btn-next").focus();
 }
 
@@ -887,6 +942,13 @@ sdkGame("gameplayStart");
 
 $("btn-start").addEventListener("click", startGame);
 $("btn-retry").addEventListener("click", startGame);
+$("btn-restart").addEventListener("click", function(){
+if (gameplayActive){
+gameplayActive = false;
+sdkGame("gameplayStop");
+}
+startGame();
+});
 $("btn-next").addEventListener("click", function(){
 if (pendingNext){ finish(pendingNext); return;}
 turn++;
