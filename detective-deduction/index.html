@@ -19,7 +19,11 @@ h2{margin:10px 0 8px;font-size:22px}p{line-height:1.7}
 .btn.loc{background:#2e3a5c;color:#fff;text-align:center;font-size:17px}
 .btn.loc.done{background:#8b93a8;opacity:.75}
 .btn.suspect{background:#fff;border:2px solid #d8cdb2}
-.clue{background:#fff8e6;border-left:5px solid #e9b44c;border-radius:8px;padding:10px 12px;margin:8px 0;line-height:1.6;font-size:15px}
+.clue{background:#fff8e6;border-left:5px solid #e9b44c;border-radius:8px;padding:10px 12px;margin:8px 0;line-height:1.6;font-size:15px;animation:slidein .35s ease}
+@keyframes slidein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.btn{transition:transform .12s,box-shadow .12s,background .15s}
+.btn.suspect:hover{border-color:#b3392e;transform:translateY(-1px)}
+.btn.loc:not(.done):hover{background:#3c4c74}
 .hidden{display:none!important}.big{font-size:44px;text-align:center;margin:6px}
 .score{text-align:center;font-size:18px;line-height:1.75}
 .correct{outline:4px solid #3fae5a}.wrong{outline:4px solid #d64541}
@@ -152,7 +156,7 @@ function showCase(){
  $("clues").innerHTML="";$("accuseBtn").classList.add("hidden");
  updateLeft();
  const box=$("locations");box.innerHTML="";
- c.locations.forEach(loc=>{
+ shuffle(c.locations).forEach(loc=>{
   const b=document.createElement("button");b.className="btn loc";
   b.textContent=loc.icon+" "+loc.name;
   b.onclick=()=>{
@@ -173,7 +177,8 @@ $("accuseBtn").onclick=()=>{
  const c=CASES[order[idx]];
  $("investigate").classList.add("hidden");$("accuse").classList.remove("hidden");
  const box=$("suspects");box.innerHTML="";
- c.suspects.forEach((s,i)=>{
+ shuffle(c.suspects.map((s,i)=>i)).forEach(i=>{
+  const s=c.suspects[i];
   const b=document.createElement("button");b.className="btn suspect";b.style.margin="10px 0";
   b.innerHTML="👤 "+s.name+"<small>"+s.desc+"</small>";
   b.onclick=()=>judge(i,b);
@@ -201,7 +206,7 @@ $("nextBtn").onclick=()=>{
 };
 function finish(){
  $("game").classList.add("hidden");$("result").classList.remove("hidden");
- const ranks=[[600,"🏆","伝説の名探偵"],[450,"🕵️","一流の探偵"],["250","🔍","駆け出し探偵"],[0,"🌱","探偵見習い"]];
+ const ranks=[[600,"🏆","伝説の名探偵"],[450,"🕵️","一流の探偵"],[250,"🔍","駆け出し探偵"],[0,"🌱","探偵見習い"]];
  const r=ranks.find(x=>score>=x[0]);
  $("rankEmoji").textContent=r[1];$("rankTitle").textContent=r[2];
  $("resultText").innerHTML="正解 <b>"+correctCount+" / "+CASES.length+" 事件</b><br>最終スコア <b>"+score+" 点</b>（満点800点）<br>少ない調査で当てるほど高得点。次は手がかり2つで挑戦してみよう。";

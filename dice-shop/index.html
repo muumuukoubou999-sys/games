@@ -17,8 +17,14 @@ h1{margin:6px 0 2px;font-size:30px;text-align:center;letter-spacing:.02em}
 .order p{margin:4px 0;opacity:.85}
 .reward{color:#b96a00;font-weight:800}
 .dice{display:flex;gap:10px;justify-content:center;margin:16px 0;min-height:76px;flex-wrap:wrap}
-.die{width:72px;height:72px;background:#fff;border:3px solid #e8a34c;border-radius:16px;display:grid;place-items:center;font-size:44px;box-shadow:0 4px 0 #e8a34c}
+.die{width:72px;height:72px;background:#fff;border:3px solid #e8a34c;border-radius:16px;display:grid;place-items:center;font-size:44px;box-shadow:0 4px 0 #e8a34c;transition:background .2s,border-color .2s}
+.die.hit{border-color:#3fae5a;background:#eaffea;box-shadow:0 4px 0 #3fae5a}
 .die.rolling{animation:shake .45s ease}
+.pop{position:absolute;left:50%;top:110px;transform:translateX(-50%);font-size:27px;font-weight:900;color:#b96a00;text-shadow:0 2px 0 #fff;opacity:0;pointer-events:none;z-index:5;white-space:nowrap}
+.pop.show{animation:popfly 1.1s ease forwards}
+@keyframes popfly{0%{opacity:0;transform:translate(-50%,12px) scale(.8)}18%{opacity:1}100%{opacity:0;transform:translate(-50%,-48px) scale(1.12)}}
+.goal{text-align:center;font-weight:800;font-size:13.5px;background:#fff1d6;border-radius:12px;padding:8px 10px;margin-bottom:12px}
+section.card{position:relative}
 @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg) translateY(-6px)}75%{transform:rotate(8deg) translateY(2px)}}
 .msg{text-align:center;min-height:44px;font-weight:700;font-size:16px}
 button{font:inherit;font-weight:800;border:0;border-radius:16px;padding:15px 14px;min-height:54px;cursor:pointer;touch-action:manipulation}
@@ -40,7 +46,10 @@ button:disabled{opacity:.45;cursor:default}
 
 <div class="card stats"><span>📅 <b id="day">1</b>日目 / 7日</span><span>🪙 <b id="coins">0</b></span><span>⭐ 評判 <b id="rep">0</b></span><span>🎲 <b id="diceCount">3</b>個</span></div>
 
+<div class="goal">🎯 目標：7日間で 🪙500＝人気店、🪙700＝伝説の職人！</div>
+
 <section id="play" class="card">
+  <div class="pop" id="pop"></div>
   <div class="order"><div class="face" id="face">🧑‍🎨</div><h2 id="custName">お客さん</h2>
   <p id="orderText"></p><p class="reward" id="rewardText"></p>
   <p style="font-size:13px">お客さん <b id="custIdx">1</b> / 5　・　振り直し残り <b id="rerolls">2</b>回</p>
@@ -110,6 +119,7 @@ $("rollBtn").onclick=function(){
   s.rolled=[];for(var i=0;i<s.dice;i++)s.rolled.push(rand(1,6));
   renderDice(s.rolled);
   var ok=s.order.test(s.rolled);
+  if(ok)document.querySelectorAll(".die").forEach(function(d){d.classList.add("hit");});
   $("sellBtn").disabled=!ok;
   $("msg").textContent=ok?"✨ 注文ぴったり！（合計 "+sum(s.rolled)+"）「売る」でコインGET！":"うーん、注文に合わない…（合計 "+sum(s.rolled)+"）"+(s.rerolls>0?"振り直せるよ":"振り直し切れ…見送ろう");
   $("rollBtn").textContent="🔄 振り直す（残り"+s.rerolls+"回）";
@@ -118,7 +128,9 @@ $("rollBtn").onclick=function(){
 };
 $("sellBtn").onclick=function(){
   if(!s.rolled||!s.order.test(s.rolled))return;
-  s.coins+=s.order.reward;s.dayCoins+=s.order.reward;s.sold++;s.rep++;s.cust++;
+  var gain=s.order.reward;
+  s.coins+=gain;s.dayCoins+=gain;s.sold++;s.rep++;s.cust++;
+  var p=$("pop");p.textContent="+🪙 "+gain+"　⭐+1";p.classList.remove("show");void p.offsetWidth;p.classList.add("show");
   nextCustomer();renderStats();
 };
 $("skipBtn").onclick=function(){s.cust++;nextCustomer();renderStats();};

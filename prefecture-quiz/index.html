@@ -15,8 +15,10 @@ h1{font-size:32px;margin:8px 0 2px}.sub{opacity:.75;font-size:12px;letter-spacin
 .timerbar div{height:100%;background:#ff6b5e;transition:width .1s linear}
 .qtype{display:inline-block;background:#0e6b7a;color:#fff;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px}
 #question{font-size:23px;line-height:1.5;margin:12px 0 6px}
-.btn{display:block;width:100%;min-height:58px;margin:10px 0;padding:14px 16px;border:2px solid #d5e4ea;border-radius:14px;background:#fff;color:#173042;font-size:18px;font-weight:800;text-align:left;cursor:pointer}
+.btn{display:block;width:100%;min-height:58px;margin:10px 0;padding:14px 16px;border:2px solid #d5e4ea;border-radius:14px;background:#fff;color:#173042;font-size:18px;font-weight:800;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .12s}
+.btn:not(:disabled):hover{border-color:#0e6b7a;transform:translateY(-1px)}
 .btn:active{transform:scale(.99)}
+#feedback.pop{animation:fbpop .45s ease}@keyframes fbpop{30%{transform:scale(1.06)}}
 .btn.primary{background:#ffd23f;border-color:#ffd23f;text-align:center;font-size:19px}
 .btn.correct{background:#c9f2d4;border-color:#2fae5a}
 .btn.wrong{background:#ffd9d4;border-color:#e05244}
@@ -31,7 +33,7 @@ footer{text-align:center;opacity:.65;font-size:12px;margin-top:18px}
 
 <div id="start" class="card">
 <p style="line-height:1.75;margin-top:0">47都道府県から<b>10問</b>出題。県庁所在地・名産品・地方を当てよう。</p>
-<p style="line-height:1.75">制限時間は1問15秒。速く正解するほど高得点、連続正解でボーナスがつく。</p>
+<p style="line-height:1.75">制限時間は1問15秒（後半は12秒→10秒に短くなる）。速く正解するほど高得点、連続正解でボーナスがつく。</p>
 <button class="btn primary" id="startBtn">▶ クイズスタート</button>
 </div>
 
@@ -79,7 +81,8 @@ const DATA=[
 ["鹿児島県","鹿児島市","九州・沖縄","黒豚"],["沖縄県","那覇市","九州・沖縄","沖縄そば"]
 ];
 const REGIONS=["北海道","東北","関東","中部","近畿","中国","四国","九州・沖縄"];
-const TOTAL=10,TIME=15;
+const TOTAL=10;
+function qTime(){return idx<4?15:idx<7?12:10;} // 後半ほど制限時間が短い
 let questions,idx,score,streak,bestStreak,correct,timer,timeLeft,locked;
 const $=id=>document.getElementById(id);
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -109,7 +112,7 @@ function start(){
  showQ();window.scrollTo(0,0);
 }
 function showQ(){
- locked=false;timeLeft=TIME;
+ locked=false;timeLeft=qTime();
  const q=questions[idx];
  $("qLabel").textContent="第"+(idx+1)+"問 / "+TOTAL;
  $("scoreLabel").textContent="スコア "+score;
@@ -136,7 +139,8 @@ function showQ(){
 }
 function updateTimer(){
  $("timerLabel").textContent=Math.ceil(timeLeft);
- $("timerFill").style.width=(timeLeft/TIME*100)+"%";
+ $("timerFill").style.width=(timeLeft/qTime()*100)+"%";
+ $("timerFill").style.background=timeLeft<=3?"#e05244":"#ff6b5e";
 }
 function answer(choice,btn){
  if(locked)return;locked=true;clearInterval(timer);
@@ -154,6 +158,7 @@ function answer(choice,btn){
  $("streakLabel").textContent=streak>=2?"🔥"+streak+"連続":"";
  $("feedback").innerHTML=(choice===null?"⏰ 時間切れ！":ok?"⭕ 正解！ +"+gained+"点":"❌ 不正解…")+
   "<br>"+q.pref+"｜県庁所在地："+q.capital+"｜"+q.region+"地方｜名物："+q.specialty;
+ $("feedback").classList.remove("pop");void $("feedback").offsetWidth;if(ok)$("feedback").classList.add("pop");
  $("nextBtn").textContent=idx>=TOTAL-1?"結果を見る 🏆":"次へ →";
  $("nextBtn").classList.remove("hidden");
 }

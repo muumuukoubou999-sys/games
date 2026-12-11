@@ -16,8 +16,15 @@ table{border-collapse:separate;border-spacing:3px}
 td,th{width:52px;height:52px;text-align:center;vertical-align:middle;border-radius:9px}
 th.clue{background:#e7dcff;font-size:15px;line-height:1.25;padding:2px;color:#5a3d99;white-space:pre-line}
 th.corner{background:transparent}
-td.cell{background:#f3eefc;border:2px solid #d8c8f5;cursor:pointer;font-size:22px;touch-action:manipulation;user-select:none}
-td.cell.filled{background:#5a3d99;border-color:#5a3d99;color:#ffd75e}
+td.cell{background:#f3eefc;border:2px solid #d8c8f5;cursor:pointer;font-size:22px;touch-action:manipulation;user-select:none;transition:background .15s,border-color .15s}
+td.cell:active{transform:scale(.93)}
+td.cell.filled{background:#5a3d99;border-color:#5a3d99;color:#ffd75e;animation:cellpop .28s ease}
+@keyframes cellpop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+td.cell.wrong{animation:shk .3s ease}
+@keyframes shk{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.pbar{height:12px;background:#efe7ff;border-radius:99px;overflow:hidden;margin:10px 0 2px}
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,#7a4fd0,#ffd75e);transition:width .3s}
+.pbar-lbl{text-align:center;font-size:13px;font-weight:800;color:#5a3d99}
 td.cell.marked{color:#b09cc9;background:#faf7ff}
 td.cell.wrong{background:#ffdde0;border-color:#ff8a94;color:#d93a4a}
 .msg{text-align:center;min-height:42px;font-weight:800}
@@ -40,6 +47,8 @@ button:active{transform:translateY(2px)}button:disabled{opacity:.45}
 
 <section id="play" class="card">
 <div class="board-wrap"><table id="board"></table></div>
+<div class="pbar"><i id="pbar" style="width:0%"></i></div>
+<div class="pbar-lbl">完成まで あと <span id="leftCells">0</span> マス</div>
 <div class="msg" id="msg">数字は、その行・列で連続して塗るマスの数だよ。</div>
 <div class="row"><button class="mode on" id="fillMode">⬛ 塗るモード</button><button class="mode" id="markMode">✕ メモモード</button></div>
 <div class="row" style="margin-top:10px"><button class="mode" id="hintBtn">💡 ヒント（残り<span id="hints">2</span>）</button></div>
@@ -168,7 +177,7 @@ function gameOver(){
   renderStats();
 }
 function fmt(sec){return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");}
-function renderStats(){$("stage").textContent=s.stage;$("hp").textContent=s.hp+(s.shield?" 🛡️"+s.shield:"");$("time").textContent=fmt(s.time);$("score").textContent=s.score;$("hints").textContent=s.hints;}
+function renderStats(){$("stage").textContent=s.stage;$("hp").textContent=s.hp+(s.shield?" 🛡️"+s.shield:"");$("time").textContent=fmt(s.time);$("score").textContent=s.score;$("hints").textContent=s.hints;if(s.total){$("pbar").style.width=(s.found/s.total*100)+"%";$("leftCells").textContent=s.total-s.found;}}
 function setMode(m){s.mode=m;$("fillMode").classList.toggle("on",m==="fill");$("markMode").classList.toggle("on",m==="mark");}
 $("fillMode").onclick=function(){setMode("fill");};
 $("markMode").onclick=function(){setMode("mark");};

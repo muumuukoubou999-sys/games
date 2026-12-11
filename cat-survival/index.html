@@ -21,6 +21,13 @@ h1{margin:6px 0 2px;font-size:32px;text-align:center}
 .bar i{display:block;height:100%;border-radius:99px;transition:width .4s}
 #hpBar{background:#ff6b7a}#foodBar{background:#ffab3d}#energyBar{background:#5aa9ff}#moodBar{background:#c58aff}
 .ap{text-align:center;font-weight:900;font-size:17px;margin:6px 0}
+.scene{position:relative}
+.fxpop{position:absolute;left:50%;top:64px;transform:translateX(-50%);font-size:19px;font-weight:900;color:#2e7d32;text-shadow:0 2px 0 #fff;opacity:0;pointer-events:none;z-index:5;white-space:nowrap}
+.fxpop.show{animation:popfly 1.3s ease forwards}
+@keyframes popfly{0%{opacity:0;transform:translate(-50%,10px) scale(.85)}18%{opacity:1}100%{opacity:0;transform:translate(-50%,-40px) scale(1.08)}}
+#hpBar.low{animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.4}}
+.act{transition:transform .12s,box-shadow .12s}.act:hover{transform:translateY(-2px)}
+.goal-line{text-align:center;font-size:12.5px;font-weight:700;opacity:.85;margin-top:2px}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 button{font:inherit;font-weight:800;border:0;border-radius:16px;padding:14px 10px;min-height:64px;cursor:pointer;touch-action:manipulation;color:#33402a}
 button:active{transform:translateY(2px)}button:disabled{opacity:.45}
@@ -35,8 +42,9 @@ button:active{transform:translateY(2px)}button:disabled{opacity:.45}
 </style></head><body><div class="wrap">
 <h1>🐱 ねこサバイバル</h1><div class="sub">Cat Survival — how many days can you live?</div>
 
-<div class="card scene"><div class="weather" id="weather">☀️ 晴れ</div>
+<div class="card scene"><div class="fxpop" id="fxpop"></div><div class="weather" id="weather">☀️ 晴れ</div>
 <div class="cat" id="cat">🐱</div><div class="dayline"><span id="day">1</span>日目　<span id="phase">🌅 朝</span></div>
+<div class="goal-line">🎯 目標：14日で「たくましい野良ねこ」、21日で伝説のサバイバルねこ！</div>
 <div id="statusMsg" style="min-height:24px;font-weight:700">今日も元気に生きのびよう！</div></div>
 
 <div class="card">
@@ -105,8 +113,16 @@ function newDay(first){
   $("statusMsg").textContent=s.weather.msg;
 }
 function applyFx(fx){for(var k in fx){s[k]=clamp(s[k]+fx[k]);}}
+function showFx(before){
+  var labels={hp:"❤️",food:"🍗",energy:"⚡",mood:"😻"},parts=[];
+  for(var k in labels){var d=Math.round(s[k]-before[k]);if(d)parts.push(labels[k]+(d>0?"+":"")+d);}
+  if(!parts.length)return;
+  var p=$("fxpop");p.textContent=parts.join("　");p.style.color=parts.some(function(t){return t.indexOf("-")>=0;})&&!parts.some(function(t){return t.indexOf("+")>=0;})?"#c62828":"#2e7d32";
+  p.classList.remove("show");void p.offsetWidth;p.classList.add("show");
+}
 function act(kind){
   if(s.over||s.ap<=0)return;
+  var before={hp:s.hp,food:s.food,energy:s.energy,mood:s.mood};
   s.ap--;s.actions++;
   var cat=$("cat");cat.classList.remove("bounce");void cat.offsetWidth;cat.classList.add("bounce");
   if(kind==="food"){
@@ -127,6 +143,7 @@ function act(kind){
   if(s.food<=0){s.hp=clamp(s.hp-9);log("😿 おなかぺこぺこでHPが減った…");}
   if(s.energy<=0){s.hp=clamp(s.hp-7);log("😿 疲れすぎてHPが減った…");}
   if(s.mood>=80&&s.food>30)s.hp=clamp(s.hp+2);
+  showFx(before);
   if(s.hp<=0){gameOver();render();return;}
   if(s.ap<=0)endDay();
   render();
@@ -136,6 +153,7 @@ function endDay(){
   $("phase").textContent="🌙 夜";
   var e=pick(NIGHT_EVENTS);log(e[0]);applyFx(e[1]);
   s.food=clamp(s.food-12);s.energy=clamp(s.energy+22);
+  if(s.day>=10){s.food=clamp(s.food-4);log("🥶 厳しい季節…夜の消費が増えた（おなか-4）");}
   if(s.food<=0){s.hp=clamp(s.hp-8);log("😿 夜中におなかが空いてHPが減った…");}
   render();
   if(s.hp<=0){setTimeout(gameOver,600);return;}
@@ -160,6 +178,7 @@ function render(){
   $("day").textContent=s.day;
   $("weather").textContent=s.weather.icon+" "+s.weather.name;
   bar("hpBar","hpNum",s.hp);bar("foodBar","foodNum",s.food);bar("energyBar","energyNum",s.energy);bar("moodBar","moodNum",s.mood);
+  $("hpBar").classList.toggle("low",s.hp<=30);
   $("ap").textContent="●".repeat(Math.max(s.ap,0))+"○".repeat(3-Math.max(s.ap,0));
   $("cat").textContent=s.hp<=25?"🙀":s.food<=20?"😿":s.mood>=75?"😻":s.energy<=20?"😴":"🐱";
   var btns=document.querySelectorAll("#actions button");

@@ -16,8 +16,9 @@ h1{margin:6px 0 2px;font-size:30px;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 h2{font-size:17px;margin:16px 0 8px}
 .client{background:#faf5ff;border:2px dashed #c4b5fd;border-radius:14px;padding:12px;font-size:15px;line-height:1.7}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.tarot{border:2px solid #c4b5fd;background:linear-gradient(170deg,#312e81,#6d28d9);color:#fff;border-radius:16px;padding:18px 4px 14px;font-size:15px;font-weight:800;min-height:118px}
-.tarot.ic{font-size:38px;display:block;margin-bottom:6px}
+.tarot{border:2px solid #c4b5fd;background:linear-gradient(170deg,#312e81,#6d28d9);color:#fff;border-radius:16px;padding:18px 4px 14px;font-size:15px;font-weight:800;min-height:118px;transition:transform .18s,box-shadow .18s,border-color .18s}
+.tarot:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(76,29,149,.35)}
+.tarot .ic{font-size:38px;display:block;margin-bottom:6px}
 .tarot small{display:block;font-weight:400;font-size:11px;opacity:.85;margin-top:4px;line-height:1.4}
 .tarot.sel{border-color:#f59e0b;box-shadow:0 0 0 3px #fde68a;transform:translateY(-4px)}
 button{font:inherit;cursor:pointer}
@@ -27,6 +28,13 @@ button{font:inherit;cursor:pointer}
 .big:active{transform:translateY(4px);box-shadow:0 2px 0 #4c1d95}
 .big:disabled{opacity:.45}
 .log{font-size:14px;line-height:1.7;white-space:pre-line}.result{text-align:center}.rank{font-size:72px;font-weight:900;color:#7c3aed;line-height:1}
+.feepop{position:fixed;left:50%;top:38%;transform:translateX(-50%);font-size:26px;font-weight:900;color:#db2777;text-shadow:0 2px 0 #fff,0 0 18px rgba(255,255,255,.8);opacity:0;pointer-events:none;z-index:9;white-space:nowrap}
+.feepop.show{animation:popfly 1.2s ease forwards}
+@keyframes popfly{0%{opacity:0;transform:translate(-50%,12px) scale(.85)}18%{opacity:1}100%{opacity:0;transform:translate(-50%,-52px) scale(1.1)}}
+.opt{transition:border-color .15s,background .15s,transform .15s}
+.opt:hover{border-color:#a78bfa;transform:translateY(-1px)}
+.opt.good{border-color:#16a34a;background:#f0fdf4}
+.opt.miss{border-color:#f59e0b;background:#fffbeb}
 footer{text-align:center;font-size:11px;opacity:.8;margin-top:16px;line-height:1.7}
 </style></head><body><div class="wrap">
 <header><div class="emoji">🔮</div><h1>占い師シミュレーター</h1>
@@ -41,6 +49,7 @@ footer{text-align:center;font-size:11px;opacity:.8;margin-top:16px;line-height:1
 <div class="stat"><span>常連さん</span><b id="regulars">0人</b></div>
 </div>
 <div class="bar"><i id="prog" style="width:0%"></i></div>
+<div class="feepop" id="feepop"></div>
 <div id="play">
 <h2>🚪 今日の相談者</h2><div class="client" id="client"></div>
 <h2>🃏 カードを1枚引いてください</h2><div class="cards" id="cards"></div>
@@ -115,20 +124,25 @@ function showAdvice(){
 const opts=shuffle(["action","empathy","courage"].map(k=>({k,text:ADVICE[k][Math.floor(Math.random()*ADVICE[k].length)]})));
 $("advices").innerHTML=opts.map((o,i)=>'<button class="opt" data-k="'+o.k+'">'+o.text+'</button>').join("");
 $("adviceArea").style.display="";
-document.querySelectorAll("#advices.opt").forEach(b=>b.onclick=()=>answer(b.dataset.k));
+document.querySelectorAll("#advices .opt").forEach(b=>b.onclick=()=>answer(b.dataset.k,b));
 }
-function answer(kind){
+function answer(kind,btn){
 if(answered||!chosenCard)return;answered=true;
 const fee=2000+Math.round(rep)*60; // 評判で鑑定料アップ
+const late=idx>=8; // 後半は相談が難しくなる：的外れだと評判が伸びない
 let repDelta,msg,regular=false;
-if(kind===current.need){repDelta=8;regular=Math.random()<0.75;
+const hit=kind===current.need;
+if(btn)btn.classList.add(hit?"good":"miss");
+document.querySelectorAll("#advices .opt").forEach(b=>{b.disabled=true;});
+if(hit){repDelta=late?10:8;regular=Math.random()<0.75;
 msg="✨ 「心が軽くなりました！」と笑顔で帰っていった。";}
+else if(late){repDelta=0;msg="🤔 「うーん…」少し的外れだったようで、首をかしげて帰っていった。";}
 else{repDelta=2;msg="🙂 「ありがとうございました」と穏やかに帰っていった。";}
 if(regular)regulars++;
 rep=Math.max(0,Math.min(100,rep+repDelta));money+=fee;
+const fp=$("feepop");fp.textContent="💴 +"+fmt(fee)+(regular?"　🎉 常連さん+1":"");fp.classList.remove("show");void fp.offsetWidth;fp.classList.add("show");
 const line=""+current.who+"／引いたカード「"+chosenCard.name+"」\n"+msg+"\n鑑定料 "+fmt(fee)+"／評判 +"+repDelta+(regular?"／常連さん +1 🎉":"");
 $("log").textContent=line+"\n\n"+$("log").textContent;
-$("adviceArea").style.display="none";
 idx++;render();
 if(idx>=TOTAL){finish();}else{$("nextBtn").style.display="";}
 }
@@ -149,7 +163,7 @@ $("result").innerHTML='<div class="rank">'+rank+'</div><p><b>'+msg+'</b></p>'+
 function reset(){
 idx=0;money=0;rep=20;regulars=0;queue=shuffle(CLIENTS).slice(0,TOTAL);
 $("play").style.display="";$("result").style.display="none";
-$("log").textContent="小さな占いの館を開きました。カードを引いて、相談者に合った言葉を選ぼう。";
+$("log").textContent="小さな占いの館を開きました。カードを引いて、相談者に合った言葉を選ぼう。後半（9人目〜）は相談が難しく、外すと評判が伸びないよ。";
 nextClient();
 }
 $("nextBtn").onclick=nextClient;

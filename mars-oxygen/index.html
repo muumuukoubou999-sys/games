@@ -16,6 +16,10 @@ h1{font-size:30px;margin:8px 0 2px;letter-spacing:.02em}.sub{opacity:.75;font-si
 .bar{height:10px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden;margin-top:7px}
 .fill{height:100%;border-radius:99px;transition:width .45s}
 .low{animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.45}}
+.r.flash{animation:rflash .7s ease}@keyframes rflash{0%{background:rgba(255,255,255,.4)}100%{background:rgba(0,0,0,.28)}}
+.btn{transition:transform .12s,box-shadow .12s,background .15s}.btn:hover{background:#ffe9d6}
+.btn.primary:hover{background:#ffc06b}
+#scoreLine{font-size:13px;opacity:.9;margin-top:10px;text-align:right;font-weight:700}
 #eventTitle{font-size:19px;margin:0 0 6px}#eventText{line-height:1.65;margin:0;opacity:.94}
 #log{font-size:13px;line-height:1.6;opacity:.9;min-height:20px}
 .btn{display:block;width:100%;min-height:56px;margin:10px 0;padding:13px 15px;border:0;border-radius:14px;background:#fff;color:#33101c;font-size:16px;font-weight:800;text-align:left;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25)}
@@ -40,6 +44,7 @@ footer{text-align:center;opacity:.55;font-size:12px;margin-top:18px}
 <div class="card">
 <div class="top"><span class="sol" id="solLabel">Sol 1 / 15</span><span class="goal">👩‍🚀 入植者 6人</span></div>
 <div class="res" id="resources"></div>
+<div id="scoreLine"></div>
 <div id="log" style="margin-top:10px"></div>
 </div>
 <div class="card">
@@ -105,20 +110,23 @@ const EVENTS=[
   a:{label:"しっかり休ませる",desc:"食料 -6 ／ 水 -4 ／ 全資源 +2",fx:{food:-6,water:-4,o2:2,power:2}},
   b:{label:"軽い作業だけしてもらう",desc:"酸素 -6 ／ 食料 -4",fx:{o2:-6,food:-4}}}
 ];
-let state, deck;
+let state, deck, changed={};
 const $=id=>document.getElementById(id);
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function clamp(v){return Math.max(0,Math.min(100,Math.round(v)));}
-function apply(fx){for(const k in fx)state[k]=clamp(state[k]+fx[k]);}
+function apply(fx){for(const k in fx){const nv=clamp(state[k]+fx[k]);if(nv!==state[k])changed[k]=true;state[k]=nv;}}
 function fxText(fx){const names={o2:"酸素",water:"水",food:"食料",power:"電力"};
  return Object.keys(fx).map(k=>names[k]+(fx[k]>0?" +":" ")+fx[k]).join(" ／ ")||"変化なし";}
 function render(log){
  $("solLabel").textContent="Sol "+Math.min(state.sol,GOAL)+" / "+GOAL;
  $("resources").innerHTML=RES.map(r=>{
   const v=state[r.key];
-  return '<div class="r"><label><span>'+r.icon+" "+r.name+'</span><span class="'+(v<=20?"low":"")+'">'+v+'</span></label>'+
+  return '<div class="r'+(changed[r.key]?" flash":"")+'"><label><span>'+r.icon+" "+r.name+'</span><span class="'+(v<=20?"low":"")+'">'+v+'</span></label>'+
   '<div class="bar"><div class="fill" style="width:'+v+'%;background:'+r.color+'"></div></div></div>';
  }).join("");
+ changed={};
+ const total=state.o2+state.water+state.food+state.power;
+ $("scoreLine").textContent="🏆 スコア目安："+(state.sol>=GOAL?1000+total*5:Math.max(0,(state.sol-1)*80+total))+"点（残り資源 合計 "+total+"）";
  if(log!==undefined)$("log").textContent=log;
 }
 function dead(){return RES.some(r=>state[r.key]<=0);}
@@ -126,12 +134,12 @@ function deadName(){const r=RES.find(r=>state[r.key]<=0);return r?r.name:"資源
 function showOps(){
  render("今日の運用方針を選んでください。");
  $("eventTitle").textContent="🛠️ Sol "+state.sol+"：運用方針";
- $("eventText").textContent="1日の消費：酸素 -6 ／ 水 -5 ／ 食料 -5 ／ 電力 -4（基礎生産で少し補われます）";
+ $("eventText").textContent=state.sol>=11?"⚠️ 後半戦：機器の劣化で消費が増えている。1日の消費：酸素 -8 ／ 水 -6 ／ 食料 -6 ／ 電力 -5（基礎生産で少し補われます）":"1日の消費：酸素 -6 ／ 水 -5 ／ 食料 -5 ／ 電力 -4（基礎生産で少し補われます）";
  const box=$("buttons");box.innerHTML="";
  OPS.forEach(op=>{
   const b=document.createElement("button");b.className="btn";
   b.innerHTML=op.icon+" "+op.name+"<small>"+op.desc+"</small>";
-  b.onclick=()=>{apply(op.fx);if(dead())return finish(false);showEvent(op.name+" を実行した。");};
+  b.onclick=()=>{apply(op.fx);if(dead())return finish(false);showEvent(op.name+" を実行（"+fxText(op.fx)+"）。");};
   box.appendChild(b);
  });
 }
@@ -156,8 +164,9 @@ function showEvent(prefix){
  });
 }
 function endSol(msg){
- // daily consumption minus base production
- apply({o2:-4,water:-3,food:-3,power:-2});
+ // daily consumption minus base production (Sol 11+ は劣化で消費増)
+ if(state.sol>=11)apply({o2:-6,water:-4,food:-4,power:-3});
+ else apply({o2:-4,water:-3,food:-3,power:-2});
  if(dead())return finish(false,msg);
  if(state.sol>=GOAL)return finish(true,msg);
  state.sol++;

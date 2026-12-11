@@ -16,8 +16,12 @@ h1{margin:6px 0 2px;font-size:30px;text-shadow:0 3px 0 rgba(0,0,0,.25)}
 h2{font-size:17px;margin:16px 0 8px}
 .trainees{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 button{font:inherit;cursor:pointer}
-.trainee{border:2px solid #fbcfe8;background:#fff;border-radius:16px;padding:12px 4px;font-weight:800;color:#500724;font-size:15px;min-height:104px}
-.trainee.face{font-size:36px;display:block}.trainee small{display:block;font-weight:400;font-size:11px;color:#be185d;margin-top:3px;line-height:1.5}
+.trainee{border:2px solid #fbcfe8;background:#fff;border-radius:16px;padding:12px 4px;font-weight:800;color:#500724;font-size:15px;min-height:104px;transition:border-color .15s,box-shadow .15s,transform .15s}
+.trainee:hover{transform:translateY(-2px)}
+.trainee .face{font-size:36px;display:block}.trainee small{display:block;font-weight:400;font-size:11px;color:#be185d;margin-top:3px;line-height:1.5}
+.gainpop{text-align:center;font-size:21px;font-weight:900;color:#db2777;min-height:28px}
+.gainpop.show{animation:bump .5s ease}@keyframes bump{40%{transform:scale(1.18)}}
+.stamina-low{color:#dc2626!important}
 .trainee.sel{border-color:#db2777;box-shadow:0 0 0 3px #fbcfe8;background:#fdf2f8}
 .skill{margin-top:10px}.skill.row{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
 .sbar{height:14px;background:#fce7f3;border-radius:99px;overflow:hidden;margin-top:4px}
@@ -55,6 +59,7 @@ footer{text-align:center;font-size:11px;opacity:.85;margin-top:16px;line-height:
 </div>
 
 <div id="play" style="display:none">
+<div class="gainpop" id="gainpop"></div>
 <h2 id="who"></h2>
 <div class="stage" id="stageInfo"></div>
 <div class="skill"><div class="row"><span>🎤 歌唱力</span><span id="vocalVal"></span></div><div class="sbar"><i id="vocalBar" style="background:#db2777"></i></div></div>
@@ -97,6 +102,7 @@ document.querySelectorAll(".trainee").forEach(b=>b.onclick=()=>{sel=+b.dataset.i
 function render(){
 $("day").textContent=Math.min(day,20)+" / 20日";
 $("stamina").textContent="❤️ "+Math.round(stamina);
+$("stamina").classList.toggle("stamina-low",stamina<25);
 $("fans").textContent=fans.toLocaleString()+"人";
 $("prog").style.width=((day-1)/20*100)+"%";
 const st=STAGES[stageIdx];
@@ -134,6 +140,7 @@ const crit=Math.random()<0.12;
 if(crit)gain+=6;
 me[skill]=Math.min(120,me[skill]+gain);
 stamina=Math.max(0,stamina-COST[skill]);
+const gp=$("gainpop");gp.textContent=SKILL_JA[skill]+" +"+gain+(crit?" 🌟":"");gp.classList.remove("show");void gp.offsetWidth;gp.classList.add("show");
 logAdd(""+SKILL_JA[skill]+"レッスン +"+gain+(crit?" 🌟大成功！":"")+(tired?"（疲れていて効率ダウン…休養も大事）":""));
 advance();
 }

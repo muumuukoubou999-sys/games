@@ -16,7 +16,13 @@ h1{margin:6px 0 2px;font-size:32px;letter-spacing:.02em;text-shadow:0 3px 0 rgba
 h2{font-size:17px;margin:16px 0 8px}.hint{background:#fff7ed;border:2px dashed #fdba74;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.6}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 button{font:inherit;cursor:pointer}
-.opt{border:2px solid #fed7aa;background:#fff;border-radius:14px;padding:12px 8px;font-weight:700;color:#431407;font-size:15px;min-height:56px}
+.opt{border:2px solid #fed7aa;background:#fff;border-radius:14px;padding:12px 8px;font-weight:700;color:#431407;font-size:15px;min-height:56px;transition:border-color .15s,background .15s,transform .15s}
+.opt:hover{border-color:#f59e0b;transform:translateY(-1px)}
+.stat.bump{animation:bump .5s ease}@keyframes bump{40%{transform:scale(1.12)}}
+.goalbar{background:linear-gradient(90deg,#fef3c7,#ffedd5);border:2px solid #f59e0b;border-radius:14px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.6;margin-top:12px}
+.retry{width:100%;margin-top:10px;border:2px solid #fed7aa;background:#fff7ed;color:#9a3412;border-radius:14px;padding:11px;font-weight:800;font-size:14px}
+.daypop{text-align:center;font-weight:900;font-size:19px;min-height:26px;margin-top:10px;color:#b45309}
+.daypop.show{animation:bump .5s ease}
 .opt small{display:block;font-weight:400;color:#9a3412;font-size:12px;margin-top:3px}
 .opt.sel{border-color:#dc2626;background:#fef2f2;box-shadow:0 0 0 2px #fecaca}
 .opts3{grid-template-columns:repeat(3,1fr)}.opts4{grid-template-columns:repeat(4,1fr)}
@@ -37,12 +43,15 @@ footer{text-align:center;font-size:11px;opacity:.75;margin-top:16px;line-height:
 <div class="stat"><span>累計客数</span><b id="total">0人</b></div>
 </div>
 <div class="bar"><i id="prog" style="width:0%"></i></div>
+<div class="goalbar">🎯 目標：10日後に資金 ¥350,000 以上＆評判 ★70 以上で「行列のできる名店」認定！（8日目から家賃アップ、要注意）</div>
+<div class="daypop" id="daypop"></div>
 <div id="play">
 <h2>📣 今日の街の様子</h2><div class="hint" id="hint"></div>
 <h2>🍥 今日の推しメニュー</h2><div class="opts" id="menus"></div>
 <h2>💴 価格</h2><div class="opts opts4" id="prices"></div>
 <h2>👨‍🍳 スタッフ（人件費）</h2><div class="opts opts3" id="staffs"></div>
 <button class="big" id="openBtn">🔥 開店する！</button>
+<button class="retry" id="retryBtn">↩ 最初からやり直す</button>
 </div>
 <div id="result" class="result" style="display:none"></div>
 <h2>📒 営業日誌</h2><div class="log" id="log">開店準備完了。メニュー・価格・スタッフを選んで「開店する！」を押そう。</div>
@@ -90,6 +99,7 @@ day=1;money=200000;rep=30;total=0;
 sel={menu:"shoyu",price:900,staff:1};
 trend=TRENDS[Math.floor(Math.random()*TRENDS.length)];
 $("play").style.display="";$("result").style.display="none";
+$("daypop").textContent="";
 $("log").textContent="開店準備完了。メニュー・価格・スタッフを選んで「開店する！」を押そう。";
 render();
 }
@@ -103,7 +113,8 @@ const want=Math.round(demand);
 const served=Math.min(want,staff.cap);
 const turned=want-served;
 const sales=served*sel.price;
-const cost=served*menu.cost+staff.wage+12000; // 原価+人件費+家賃等
+const rent=day>=8?16000:12000; // 8日目から家賃アップ（難易度上昇）
+const cost=served*menu.cost+staff.wage+rent; // 原価+人件費+家賃等
 const profit=sales-cost;
 money+=profit;total+=served;
 let repDelta=0;
@@ -115,7 +126,10 @@ rep=Math.max(0,Math.min(100,rep+repDelta));
 let line=""+menu.name+" "+fmt(sel.price)+"／スタッフ"+staff.n+"人\n";
 line+="来店希望 "+want+"人 → 提供 "+served+"杯"+(turned>0?"（行列で "+turned+"人帰宅…）":"")+"\n";
 line+="売上 "+fmt(sales)+" − 経費 "+fmt(cost)+" ＝ "+(profit>=0?"利益 +":"赤字 ")+fmt(profit)+"／評判 "+(repDelta>=0?"+":"")+repDelta;
+if(day===7)line+="\n⚠️ 明日から家賃が ¥12,000 → ¥16,000 に上がる！";
 $("log").textContent=line+"\n\n"+$("log").textContent;
+const dp=$("daypop");dp.textContent=(profit>=0?"💰 本日の利益 +":"🔻 本日の赤字 ")+fmt(profit);dp.classList.remove("show");void dp.offsetWidth;dp.classList.add("show");
+$("money").parentElement.classList.remove("bump");void $("money").offsetWidth;$("money").parentElement.classList.add("bump");
 day++;
 if(day>10||money<0){finish();return;}
 trend=TRENDS[Math.floor(Math.random()*TRENDS.length)];
@@ -139,6 +153,7 @@ $("result").innerHTML='<div class="rank">'+rank+'</div><p><b>'+msg+'</b></p>'+
 '<button class="big" onclick="reset()">🔁 もう一度経営する</button>';
 }
 $("openBtn").onclick=openShop;
+$("retryBtn").onclick=()=>{if(confirm("最初からやり直しますか？"))reset();};
 $("enBtn").onclick=()=>{en=!en;$("sub").textContent=en?"Run a ramen shop for 10 days and build a queue!":"10日間で、行列のできる名店を目指そう！";};
 reset();
 </script></body></html>
